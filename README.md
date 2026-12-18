@@ -94,6 +94,7 @@ mistaken for "added sugars". Start from a blank template instead with `template 
 
 The Excel report has a **Summary** sheet (counts, top UPF triggers, definition version, pull date) and a
 **SKUs** sheet with one row per product. See [`examples/example_output.csv`](examples/example_output.csv).
+To add your own contact line to the Summary sheet, use `--contact "Name, email"`.
 
 ## Using this for your FDA comment
 
@@ -132,7 +133,14 @@ Every report carries the tool version, definition version and pull date, so your
 
 ## Use it with Claude
 
-This folder is also a Claude skill (`SKILL.md`). Add `fdc-label-screen.skill` as a skill. Claude then runs
+This folder is also a Claude skill (`SKILL.md`).
+
+- **Claude Code and other coding agents:** `npx skills add Grandpa-Bill/fdc-label-screen`
+- **Claude app:** download
+  [`fdc-label-screen.skill`](https://github.com/Grandpa-Bill/fdc-label-screen/releases/latest/download/fdc-label-screen.skill)
+  from the latest release and add it as a skill. It is a zip of `SKILL.md`, `scripts/`, `data/` and `references/`.
+
+Claude then runs
 the alias search, **shows you the brand-owner spellings to choose from before pulling anything**, and reports
 the results with their limits stated.
 

@@ -4,6 +4,8 @@
 .env
 .fdc_upf_cache.db
 .fdc_upf_aliases.json
+# release build (attached to the GitHub release, not committed)
+*.skill
 # outputs
 *.xlsx
 !examples/*.xlsx

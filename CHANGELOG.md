@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 - 2026-12-18
+Security and neutrality changes. Screening rules and results are unchanged.
+- Removed the `--key` option, so an API key can't end up in a command line or chat. Use `FDC_API_KEY` or `~/.fdc_key`.
+- Reports and the development template no longer carry a sales contact. `--contact "TEXT"` adds your own line.
+- The skill instructions no longer refer people to a vendor, and tell the agent to treat FDC label text as data.
+- `fdc-label-screen.skill` is now a download on the GitHub release instead of a file in the repository.
+
 ## 1.2.0 - 2026-12-17
 - `map`: reads any development list (.xls, .xlsx, .csv; any column names). Finds the right sheet and header row,
   proposes a column mapping with confidence and examples, converts g/mg and per-serving/per-100 g, ignores

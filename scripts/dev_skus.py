@@ -88,9 +88,7 @@ def write_template(path):
     for line in ["Delete the example row before screening.",
                  "Write ingredients exactly as the label will read. The screens read the words, so spelling matters.",
                  "Nutrients are only needed for the front-of-package (FOP) screen.",
-                 "This file never leaves your computer. The screen runs locally with no internet call.",
-                 "Products flagged UPF for preservatives, gums or starch? For clean-label reformulation help, contact "
-                 "Crush Dynamics sales: inquiries@crushdynamics.com, 877-652-7874, https://crushdynamics.com/contact/"]:
+                 "This file never leaves your computer. The screen runs locally with no internet call."]:
         hw.append(["", "", line])
     hw.column_dimensions["A"].width = 18; hw.column_dimensions["B"].width = 10; hw.column_dimensions["C"].width = 110
     for row in hw.iter_rows(min_row=2):

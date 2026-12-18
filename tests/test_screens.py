@@ -169,6 +169,40 @@ def test_reformulation_matching():
     assert "UPF triggers removed" in kinds and "Ingredients removed" in kinds
 
 
+
+def _run(*argv):
+    """Run the command line in-process; returns the exit code (None = normal finish)."""
+    old = sys.argv; sys.argv = ["fdc_upf.py", *argv]
+    try: F.main()
+    except SystemExit as e: return e.code
+    finally: sys.argv = old
+
+
+def test_contact_line_is_opt_in(tmp_path=None):
+    import tempfile, dev_skus as D
+    from openpyxl import load_workbook
+    d = str(tmp_path or tempfile.mkdtemp())
+    cells = lambda p: [str(v) for ws in load_workbook(p) for row in ws.iter_rows(values_only=True) for v in row if v]
+    src = os.path.join(d, "dev.csv")
+    with open(src, "w") as fh: fh.write("sku_id,product_name,ingredients\nA1,Sauce,\"TOMATOES, SUGAR\"\n")
+    plain, signed, tmpl = (os.path.join(d, n) for n in ("plain.xlsx", "signed.xlsx", "t.xlsx"))
+    assert _run("local", src, "--out", plain) is None
+    assert _run("local", src, "--out", signed, "--contact", "Pat, pat@example.com") is None
+    D.write_template(tmpl)
+    for p in (plain, tmpl):
+        c = cells(p); assert "Contact" not in c and not any("@" in v or "877-" in v for v in c), p
+    c = cells(signed); assert c[c.index("Contact") + 1] == "Pat, pat@example.com"
+
+
+def test_key_not_accepted_on_command_line():
+    assert _run("text", "WATER", "--key", "not-a-real-key") == 2      # argparse: unrecognized argument
+    saved = os.environ.get("FDC_API_KEY"); os.environ["FDC_API_KEY"] = "from-env"
+    try: assert F.get_key() == "from-env"
+    finally:
+        if saved is None: del os.environ["FDC_API_KEY"]
+        else: os.environ["FDC_API_KEY"] = saved
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
