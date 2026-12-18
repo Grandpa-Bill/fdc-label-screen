@@ -48,7 +48,7 @@ Kraft Foods Schweiz Holding GmbH, Kraft US (0044710044602) ... and T.J. Kraft, L
 - An ingredient list, no API: `python3 scripts/fdc_upf.py text "WATER, SUGAR, XANTHAN GUM"`
 
 The Excel file has a Summary sheet (counts, top triggers, pull date) and a SKUs sheet with one row per
-product: UPF as written, UPF with carve-outs, what triggered it, exclusions, and a Crush-candidate flag.
+product: UPF as written, UPF with carve-outs, what triggered it, exclusions, and a reformulation-candidate flag.
 
 ## 3. How the rules are applied
 
@@ -81,8 +81,8 @@ Three answers per SKU:
 Sub-ingredients count (sugar inside a seasoning blend still triggers (b)).
 Caramel colour and colours from fruit or vegetables are not certified colours.
 
-**Crush candidate** (indicative): no (a) trigger, and every (b) trigger is a chemical preservative,
-gum/thickener or modified starch, the functions a fruit-based preservation system aims to replace.
+**Reformulation candidate** (indicative): no (a) trigger, and every (b) trigger is a chemical preservative,
+gum/thickener or modified starch, functions that clean-label preservation and texture ingredients aim to replace.
 Treat it as a reformulation lead, not a promise the product would pass.
 
 ## 4. The other label screens
@@ -114,7 +114,7 @@ Rules for reporting these:
 
 ## 5. Report back
 
-- Lead with the counts: SKUs pulled, UPF as written, UPF with carve-outs, Crush candidates,
+- Lead with the counts: SKUs pulled, UPF as written, UPF with carve-outs, reformulation candidates,
   FOP Highs, then gluten / vegan / kosher / halal as "no / check / eligible".
 - Name the top three triggers and give two or three example SKUs with the ingredient that caught them.
 - Always state these limits:

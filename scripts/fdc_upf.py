@@ -74,11 +74,12 @@ RULES = [
 ]
 RULES = [(t, k, re.compile(p)) for t, k, p in RULES]
 
+TOOL = "FDC Label Screen v1.0.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
 DEF_VERSION = "HHS-USDA-UPF-proposed-2026-12-02"
 DEF_SOURCE = "HHS/USDA Proposed Research Definition of Ultra-Processed Food, released Dec 2 2026, docket FDA-2025-N-1793"
 
 INFANT_MEDICAL = re.compile(r"\b(INFANT FORMULA|BABY FORMULA|MEDICAL FOOD)\b", re.I)
-CRUSH_REPLACEABLE = {"chemical preservative", "gum/stabilizer/thickener", "modified starch"}  # indicative only
+REFORMULATION_TARGETS = {"chemical preservative", "gum/stabilizer/thickener", "modified starch"}  # indicative only
 
 
 def split_top(ingredients):
@@ -101,7 +102,7 @@ def classify(ingredients, category="", description="", food=None):
     text = (ingredients or "").upper()
     if not text.strip():
         return {"status": "no ingredient list", "upf_as_written": "", "upf_with_carveouts": "", "upf_all_carveouts": "", "carve_category": "",
-                "test_a": "", "test_b": "", "carve_only": "", "excluded": "", "crush_candidate": "", "n_ingredients": 0}
+                "test_a": "", "test_b": "", "carve_only": "", "excluded": "", "reformulation_candidate": "", "n_ingredients": 0}
     hits = collections.OrderedDict()
     for tag, test, rx in RULES:
         m = rx.search(text)
@@ -121,12 +122,12 @@ def classify(ingredients, category="", description="", food=None):
     b_tags = {t for t, (k, _) in hits.items() if k == "b"}
     cc = carve_category(food or {"foodCategory": category, "description": description}, text, tops, a, b_tags)
     upf_all = bool(a) or (bool(b) and not excluded and not cc)
-    crush = (not a) and bool(b_tags) and b_tags <= CRUSH_REPLACEABLE
+    reform = (not a) and bool(b_tags) and b_tags <= REFORMULATION_TARGETS
     return {"status": "ok", "upf_as_written": "UPF" if upf_written else "not UPF",
             "upf_with_carveouts": "UPF" if upf_carve else "not UPF",
             "upf_all_carveouts": "UPF" if upf_all else "not UPF", "carve_category": cc,
             "test_a": "; ".join(a), "test_b": "; ".join(b), "carve_only": "; ".join(bc),
-            "excluded": excluded, "crush_candidate": "yes" if crush else "",
+            "excluded": excluded, "reformulation_candidate": "yes" if reform else "",
             "n_ingredients": len(tops)}
 
 
@@ -293,7 +294,7 @@ def pull_upc(fdc, upc):
 # ---------------------------------------------------------------- output
 COLS = ["fdcId", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
         "upf_as_written", "upf_with_carveouts", "upf_all_carveouts", "carve_category", "test_a", "test_b", "carve_only", "excluded",
-        "crush_candidate", "fop", "fop_detail", "gluten", "gluten_note", "vegan", "vegan_note",
+        "reformulation_candidate", "fop", "fop_detail", "gluten", "gluten_note", "vegan", "vegan_note",
         "kosher", "kosher_note", "halal", "halal_note", "servingSize", "servingSizeUnit", "n_ingredients", "ingredients"]
 
 
@@ -327,7 +328,7 @@ def summary(rows):
     s["UPF, if natural flavourings/spice extracts are carved out"] = sum(r["upf_with_carveouts"] == "UPF" for r in ok)
     s["UPF, if all categories the departments asked about are carved out"] = sum(r["upf_all_carveouts"] == "UPF" for r in ok)
     s["Caught by test (a): colours / nonnutritive sweeteners"] = sum(bool(r["test_a"]) for r in ok)
-    s["Crush candidates (only preservatives/gums/modified starch trigger it; indicative)"] = sum(r["crush_candidate"] == "yes" for r in ok)
+    s["Reformulation candidates (only preservatives/gums/modified starch trigger it; indicative)"] = sum(r["reformulation_candidate"] == "yes" for r in ok)
     s["FOP: at least one 'High' (proposed Nutrition Info box)"] = sum(r.get("fop", "").startswith("High") for r in rows)
     s["FOP: not checked (no gram/ml serving or nutrients)"] = sum(r.get("fop") == "not checked" for r in rows)
     for k in ("gluten", "vegan", "kosher", "halal"):
@@ -413,7 +414,7 @@ def main():
         foods = []
         for u in a.args: foods += pull_upc(fdc, u)
         meta = {"UPCs": " ".join(a.args)}
-    meta.update({"Pulled from": "USDA FoodData Central API (Branded Foods)", "Pulled at": stamp,
+    meta.update({"Tool": TOOL, "Pulled from": "USDA FoodData Central API (Branded Foods)", "Pulled at": stamp,
                  "Definition": DEF_SOURCE, "Definition version": DEF_VERSION,
                  "Columns": "as written = definition text; with carve-outs = natural flavourings/spices exempt; all carve-outs = also the dairy, grain, legume, nut, oil, fresh-food and supplement categories the departments asked about",
                  "Not checked": "'healthy' exclusion (21 CFR 101.65); whole-food exclusion needs judgement",

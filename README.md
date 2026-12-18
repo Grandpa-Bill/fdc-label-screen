@@ -9,6 +9,11 @@ live from USDA FoodData Central. No bulk download, no database to build.
 The same pull also screens the **proposed FDA front-of-package (FOP) Nutrition Info box**, and
 **gluten-free, vegan, kosher and halal** eligibility.
 
+**Commenting to FDA by January 4, 2027?** Jump to [Using this for your FDA comment](#using-this-for-your-fda-comment).
+**No coding background?** Follow the [Quick start for regulatory teams](docs/QUICKSTART-regulatory.md) (Windows and Mac).
+
+*Developed by Bill Broddy, founder of [Crush Dynamics](https://crushdynamics.com), Summerland, BC. Free and open source.*
+
 ## Why this exists
 
 On December 2, 2026, HHS and USDA proposed the first federal research definition of ultra-processed food
@@ -20,7 +25,8 @@ Use it to:
 - **Size the impact of the proposed UPF definition** on a company, brand, or category, with evidence for a docket comment.
 - **Compare readings:** the definition as written, with the natural-flavourings carve-out, and with every category
   carve-out the departments asked about (yogurt, cheese, whole grains, legumes, nuts, oils, supplements, fresh food).
-- **Find reformulation targets:** SKUs that fail only on preservatives, gums or modified starch.
+- **Find reformulation targets:** SKUs that fail only on preservatives, gums or modified starch
+  (the `reformulation_candidate` column).
 - **Check FOP exposure:** which SKUs would show "High" for saturated fat, sodium or added sugars.
 - **Screen claims:** gluten-free, vegan, kosher and halal eligibility from the ingredient list.
 
@@ -63,6 +69,41 @@ python3 scripts/fdc_upf.py text "WATER, SUGAR, XANTHAN GUM, RED 40"
 The Excel report has a **Summary** sheet (counts, top UPF triggers, definition version, pull date) and a
 **SKUs** sheet with one row per product. See [`examples/example_output.csv`](examples/example_output.csv).
 
+## Using this for your FDA comment
+
+The proposed definition is open for comment on docket **FDA-2025-N-1793** until **January 4, 2027**:
+https://www.regulations.gov/commenton/FDA-2025-N-1793-5129
+
+**1. Run your portfolio.** Alias search your company, keep the spellings that are yours, pull with `--out`.
+
+**2. Build an evidence table** from the Summary sheet:
+
+| Measure | Your SKUs |
+|---|---|
+| SKUs screened | [from Summary] |
+| UPF under the definition as written | [n] ([%]) |
+| UPF if natural flavourings and spices are carved out | [n] ([%]) |
+| UPF if all categories the departments asked about are carved out | [n] ([%]) |
+| Caught only by prong (b) | [n] |
+| Top three triggers | [e.g. added sweetener, natural flavour, preservative] |
+| Reformulation candidates (fail only on preservatives, gums, modified starch) | [n] |
+
+The gap between the three UPF rows shows how much each proposed carve-out matters to your products.
+Example SKUs from the SKUs sheet (with the ingredient that triggered them) make the point concrete.
+
+**3. Cite the method.** Suggested wording:
+
+> Results were generated with FDC Label Screen v1.0.0 (github.com/Grandpa-Bill/fdc-label-screen), applying the
+> HHS/USDA proposed research definition of ultra-processed food (December 2, 2026; definition version
+> HHS-USDA-UPF-proposed-2026-12-02) to ingredient statements in USDA FoodData Central, pulled [date].
+
+**4. State the limits** (they make the comment stronger, not weaker):
+- Screening of ingredient statements as submitted to FDC, not a legal determination.
+- The "healthy" exclusion (21 CFR 101.65) was not evaluated.
+- Whole-food and fermentation exclusions need product-level judgement for borderline cases.
+
+Every report carries the tool version, definition version and pull date, so your figures can be reproduced.
+
 ## Use it with Claude
 
 This folder is also a Claude skill (`SKILL.md`). Add `fdc-label-screen.skill` as a skill. Claude then runs
@@ -104,6 +145,7 @@ If you think a product is misclassified, open an issue with its UPC, its ingredi
 
 ## Credits and licence
 
-By Bill Broddy ("Grandpa Bill"), Summerland, BC. Data: USDA FoodData Central (public domain).
+By Bill Broddy ("Grandpa Bill"), founder of Crush Dynamics, Summerland, BC.
+Data: USDA FoodData Central (public domain).
 Code: [MIT](LICENSE). Docs and definition notes: [CC BY 4.0](LICENSE-docs).
 The definition text in `references/` is a US government work.

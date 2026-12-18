@@ -10,6 +10,8 @@ Definition version: `HHS-USDA-UPF-proposed-2026-12-02`
 - Gluten-free, vegan, kosher and halal ingredient screens; certified-ingredient allowlist.
 - Live FoodData Central API client: brand-owner alias search with exclusion rounds, saved aliases,
   paging, 7-day cache, rate-limit handling. No bulk download needed.
+- Reformulation-candidate column; FDA comment guide in the README; quick start for regulatory teams
+  (Windows and Mac) in `docs/`; every report states tool version, definition version and pull date.
 - Fixes found in testing on ~6,000 real FDC records: whole-grain pattern matched "whole blueberries";
   fresh-food carve-out excused added sugar; plain yogurt without an added-sugars value stayed UPF;
   insects passed vegan/kosher; cream of tartar missed the grape check; one-word "MODIFIED CORNSTARCH"
