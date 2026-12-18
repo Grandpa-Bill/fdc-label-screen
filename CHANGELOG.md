@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - 2026-12-17
+- Products in development: `template` writes an Excel template (instructions, all 351 FDC categories);
+  `local` converts an Excel/CSV development list to FDC Branded Foods records and runs every screen locally.
+  Input checks for missing ingredients, units, duplicates and impossible nutrient values.
+  `--fdc-json` exports FDC layout; `local` also reads FDC JSON back.
+- Contact line for reformulation enquiries on reports, template and README.
+
 ## 1.0.0 - 2026-12-17
 Definition version: `HHS-USDA-UPF-proposed-2026-12-02`
 

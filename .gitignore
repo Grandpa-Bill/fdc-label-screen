@@ -10,3 +10,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+# development lists stay local
+dev_*.csv
+*_fdc.json

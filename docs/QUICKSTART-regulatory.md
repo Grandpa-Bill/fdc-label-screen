@@ -72,6 +72,19 @@ py scripts/fdc_upf.py brand "MyCo" --out MyCo_UPF_screen.xlsx
 ```
 A company with a few thousand products takes a minute or two.
 
+## Step 6b. Products still in development (optional)
+
+Products not on the market yet aren't in FoodData Central. Screen them from your own list instead.
+Nothing leaves your computer.
+```
+py scripts/fdc_upf.py template dev_skus.xlsx
+```
+Open `dev_skus.xlsx`, delete the example row, fill in one row per product (the "How to fill in" sheet explains
+each column), save, then:
+```
+py scripts/fdc_upf.py local dev_skus.xlsx --out dev_screen.xlsx
+```
+
 ## Step 7. Read the report
 
 Open `MyCo_UPF_screen.xlsx`:
@@ -92,6 +105,11 @@ For turning this into a docket comment, see "Using this for your FDA comment" in
 | `DEMO_KEY limit reached` | Same: your own key isn't being picked up. |
 | `FDC rate limit reached` | You've used 1,000 requests this hour. Wait an hour; finished pages are cached. |
 | 0 products found | Copy the company name exactly as shown by the `owners` command, including punctuation. |
+
+## Questions
+
+- Problems with the tool: open an issue at https://github.com/Grandpa-Bill/fdc-label-screen/issues
+- Reformulation help: Crush Dynamics sales, inquiries@crushdynamics.com, 877-652-7874
 
 ## Important
 

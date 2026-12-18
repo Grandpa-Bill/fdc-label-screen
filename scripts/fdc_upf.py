@@ -20,6 +20,11 @@ Commands
   upc     0021000080434 [more UPCs]  pull + classify specific products
   text    "SUGAR, WATER, XANTHAN GUM" classify one ingredient list (no API call)
 
+Products in development (not in FDC yet) - runs locally, nothing is uploaded:
+  template dev_skus.xlsx              write an Excel template to fill in
+  local    dev_skus.xlsx --out dev_screen.xlsx [--fdc-json dev_fdc.json]
+                                      convert the list to FDC records and run every screen on it
+
 Options  --out FILE.xlsx   --key KEY (or env FDC_API_KEY, or ~/.fdc_key)   --max-pages N
 Free API key: https://fdc.nal.usda.gov/api-key-signup.html  (DEMO_KEY works for a few calls only)
 Rate limit: 1,000 requests/hour per key; 200 foods per request. Results are cached in ~/.fdc_upf_cache.db.
@@ -30,6 +35,7 @@ owners and may be out of date. The "healthy" exclusion is not evaluated (needs a
 import argparse, json, os, re, sqlite3, sys, time, urllib.parse, urllib.request, datetime, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import label_screens as LS
+import dev_skus as DEV
 
 API = "https://api.nal.usda.gov/fdc/v1/foods/search"
 CACHE = os.path.expanduser("~/.fdc_upf_cache.db")
@@ -74,7 +80,8 @@ RULES = [
 ]
 RULES = [(t, k, re.compile(p)) for t, k, p in RULES]
 
-TOOL = "FDC Label Screen v1.0.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
+TOOL = "FDC Label Screen v1.1.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
+CONTACT = "Reformulation and ingredient sales: Crush Dynamics, inquiries@crushdynamics.com, 877-652-7874, https://crushdynamics.com/contact/"
 DEF_VERSION = "HHS-USDA-UPF-proposed-2026-12-02"
 DEF_SOURCE = "HHS/USDA Proposed Research Definition of Ultra-Processed Food, released Dec 2 2026, docket FDA-2025-N-1793"
 
@@ -292,7 +299,7 @@ def pull_upc(fdc, upc):
 
 
 # ---------------------------------------------------------------- output
-COLS = ["fdcId", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
+COLS = ["fdcId", "devStatus", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
         "upf_as_written", "upf_with_carveouts", "upf_all_carveouts", "carve_category", "test_a", "test_b", "carve_only", "excluded",
         "reformulation_candidate", "fop", "fop_detail", "gluten", "gluten_note", "vegan", "vegan_note",
         "kosher", "kosher_note", "halal", "halal_note", "servingSize", "servingSizeUnit", "n_ingredients", "ingredients"]
@@ -377,9 +384,10 @@ def report(rows, meta, out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["owners", "alias", "brand", "upc", "text"])
+    ap.add_argument("cmd", choices=["owners", "alias", "brand", "upc", "text", "template", "local"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--fdc-json", help="local: also save the converted list in FDC Branded Foods JSON layout")
     ap.add_argument("--owner", action="append", default=[], help="extra brand-owner spelling to include")
     ap.add_argument("--out"); ap.add_argument("--key"); ap.add_argument("--max-pages", type=int, default=60)
     a = ap.parse_args()
@@ -390,6 +398,21 @@ def main():
         if len(a.args) < 2: sys.exit('usage: alias "Company" "Owner spelling 1" ["Owner spelling 2" ...]')
         print(f"saved {a.args[0]}: " + " | ".join(save_alias(a.args[0], a.args[1:]))); return
     if not a.args: sys.exit("missing argument")
+    if a.cmd == "template":
+        DEV.write_template(a.args[0]); print("wrote", a.args[0], "- fill in the 'Development SKUs' sheet"); return
+    if a.cmd == "local":
+        recs, probs = DEV.read_dev_list(a.args[0])
+        for p_ in probs: print("  check:", p_)
+        print(f"  {len(recs)} development SKUs read from {a.args[0]} (screened locally; no API call)")
+        if a.fdc_json:
+            json.dump(DEV.to_fdc_json(recs), open(a.fdc_json, "w"), indent=1); print("wrote", a.fdc_json)
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        meta = {"Source": f"Development list {os.path.basename(a.args[0])} (not FDC; screened locally)",
+                "Screened at": stamp, "Tool": TOOL, "Contact": CONTACT, "Definition": DEF_SOURCE, "Definition version": DEF_VERSION,
+                "Input problems": len(probs),
+                "Not checked": "'healthy' exclusion (21 CFR 101.65); whole-food exclusion needs judgement",
+                "Status": "Screening aid only. Not a legal determination."}
+        report(rows_for(recs), meta, a.out); return
     if a.cmd == "text":
         print(json.dumps(classify(" ".join(a.args)), indent=1)); return
     fdc = FDC(get_key(a.key))
@@ -414,7 +437,7 @@ def main():
         foods = []
         for u in a.args: foods += pull_upc(fdc, u)
         meta = {"UPCs": " ".join(a.args)}
-    meta.update({"Tool": TOOL, "Pulled from": "USDA FoodData Central API (Branded Foods)", "Pulled at": stamp,
+    meta.update({"Tool": TOOL, "Contact": CONTACT, "Pulled from": "USDA FoodData Central API (Branded Foods)", "Pulled at": stamp,
                  "Definition": DEF_SOURCE, "Definition version": DEF_VERSION,
                  "Columns": "as written = definition text; with carve-outs = natural flavourings/spices exempt; all carve-outs = also the dairy, grain, legume, nut, oil, fresh-food and supplement categories the departments asked about",
                  "Not checked": "'healthy' exclusion (21 CFR 101.65); whole-food exclusion needs judgement",

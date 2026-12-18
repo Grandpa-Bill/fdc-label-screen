@@ -66,6 +66,27 @@ python3 scripts/fdc_upf.py upc 0012345678905 --out check.xlsx
 python3 scripts/fdc_upf.py text "WATER, SUGAR, XANTHAN GUM, RED 40"
 ```
 
+### Products still in development
+
+Products not yet on the market aren't in FoodData Central. Screen them from your own list. It runs on your
+computer with no internet call, so unreleased formulations stay private.
+
+```bash
+# 1. Get the template (Excel, with instructions and all 351 FDC food categories as a dropdown)
+python3 scripts/fdc_upf.py template dev_skus.xlsx
+
+# 2. Fill in one row per product: name, ingredient statement, and (for FOP) serving size and nutrients,
+#    per serving as on the Nutrition Facts panel, or per 100 g
+
+# 3. Convert to FoodData Central records and run every screen
+python3 scripts/fdc_upf.py local dev_skus.xlsx --out dev_screen.xlsx --fdc-json dev_skus_fdc.json
+```
+
+CSV works too, and common column names ("SKU", "Sodium (mg)", "Added sugars (g)") are recognized. The converter
+flags missing ingredients, unknown units, duplicate SKUs and impossible nutrient values before screening.
+`--fdc-json` saves the list in FDC's Branded Foods layout; `local` reads that file back, or any FDC extract.
+Compare a current product with its reformulated version side by side to show the effect on UPF status.
+
 The Excel report has a **Summary** sheet (counts, top UPF triggers, definition version, pull date) and a
 **SKUs** sheet with one row per product. See [`examples/example_output.csv`](examples/example_output.csv).
 
@@ -142,6 +163,12 @@ flagged for that ingredient. The finished product still needs its own certificat
 
 `python -m pytest tests` runs hand-checked cases plus 30 real FDC records (public domain data).
 If you think a product is misclassified, open an issue with its UPC, its ingredient list, and the answer you expect.
+
+## Contact
+
+- **Bugs, misclassified products, ideas:** open a GitHub issue with the UPC, ingredient list and expected result.
+- **Reformulating products flagged for preservatives, gums or starch:** Crush Dynamics sales,
+  inquiries@crushdynamics.com, 877-652-7874, https://crushdynamics.com/contact/
 
 ## Credits and licence
 

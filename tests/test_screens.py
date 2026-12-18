@@ -85,6 +85,47 @@ def test_regression_fixtures():
     assert not bad, bad
 
 
+def test_dev_list_conversion(tmp_path=None):
+    import csv, tempfile, dev_skus as D
+    d = tmp_path or tempfile.mkdtemp()
+    path = os.path.join(str(d), "dev.csv")
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["SKU", "Product Name", "Ingredients", "Serving Size", "Unit", "Basis", "Sodium (mg)", "Added Sugars (g)"])
+        w.writerow(["A1", "Sauce", "TOMATOES, SUGAR, POTASSIUM SORBATE", 50, "g", "per serving", 460, 10])
+        w.writerow(["A2", "Mix", "SALT, MALTODEXTRIN", "", "", "per 100 g", 14000, ""])
+        w.writerow(["A3", "Bad", "SALT", 10, "g", "per serving", 9000, ""])   # 90,000 mg / 100 g: impossible
+        w.writerow(["A1", "Dup", "", "", "", "", "", ""])
+        w.writerow(["A4", "Concept", "", "", "", "", "", ""])
+    recs, probs = D.read_dev_list(path)
+    by = {r["fdcId"]: r for r in recs}
+    na = {n["nutrientId"]: n["value"] for n in by["DEV:A1"]["foodNutrients"]}
+    assert na[1093] == 920.0 and na[1235] == 20.0                     # per serving -> per 100 g
+    assert {n["nutrientId"]: n["value"] for n in by["DEV:A2"]["foodNutrients"]}[1093] == 14000.0
+    assert any("impossible" in p for p in probs) and any("duplicate" in p for p in probs)
+    assert any("missing ingredients" in p for p in probs)
+    rows = F.rows_for(recs)
+    a1 = [r for r in rows if r["fdcId"] == "DEV:A1"][0]
+    assert a1["upf_as_written"] == "UPF" and a1["fop"] == "High: sodium, added sugars", a1["fop"]
+    # round trip through FDC JSON gives the same answers
+    jp = os.path.join(str(d), "dev.json")
+    json.dump(D.to_fdc_json(recs), open(jp, "w"))
+    recs2, _ = D.read_dev_list(jp)
+    rows2 = F.rows_for(recs2)
+    for x, y in zip(rows, rows2):
+        for k in ("upf_as_written", "upf_all_carveouts", "fop", "gluten", "vegan", "kosher", "halal"):
+            assert x.get(k) == y.get(k), (x["fdcId"], k, x.get(k), y.get(k))
+
+
+def test_template_example_row_skipped(tmp_path=None):
+    import tempfile, dev_skus as D
+    d = tmp_path or tempfile.mkdtemp()
+    t = os.path.join(str(d), "t.xlsx")
+    D.write_template(t)
+    recs, probs = D.read_dev_list(t)
+    assert recs == [] and any("example row skipped" in p for p in probs)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
