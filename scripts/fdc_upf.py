@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Check branded foods against the proposed US "ultra-processed food" (UPF) research definition,
+pulling live from the USDA FoodData Central (FDC) API. No bulk download needed.
+
+Definition: HHS/USDA proposed research definition, Dec 2, 2026 (docket FDA-2025-N-1793).
+Exact text and the category questions: references/upf-definition-2026-12-02.md
+  UPF = a processed food that
+   (a) contains a certified color (21 CFR 74) or a nonnutritive sweetener (21 CFR 170.3(o)(19)); or
+   (b) contains a chemical preservative (21 CFR 101.22(a)(5)) or an added ingredient with a
+       170.3(o) technical effect that imparts sweetness, flavor, or texture,
+   (c) unless, for (b) only: infant formula / medical food, meets "healthy" (21 CFR 101.65),
+       a whole food or combination of whole foods, or a single-ingredient food.
+
+Commands
+  owners  kraft                      alias search: list brand-owner spellings that match, with SKU counts
+  alias   "Kraft Heinz" "Kraft Heinz Foods Company" "Kraft Foods Inc." ...   save confirmed spellings
+  alias   --list                     show saved companies and their spellings
+  brand   "Kraft Heinz"              pull + classify all SKUs for a saved company (all its spellings),
+  brand   "Kraft Heinz Foods Company" [--owner "Kraft Foods Inc." ...]   ...or for exact spellings
+  upc     0021000080434 [more UPCs]  pull + classify specific products
+  text    "SUGAR, WATER, XANTHAN GUM" classify one ingredient list (no API call)
+
+Options  --out FILE.xlsx   --key KEY (or env FDC_API_KEY, or ~/.fdc_key)   --max-pages N
+Free API key: https://fdc.nal.usda.gov/api-key-signup.html  (DEMO_KEY works for a few calls only)
+Rate limit: 1,000 requests/hour per key; 200 foods per request. Results are cached in ~/.fdc_upf_cache.db.
+
+Results are a screening aid, not a legal determination. Labels in FDC are as submitted by brand
+owners and may be out of date. The "healthy" exclusion is not evaluated (needs a nutrient check).
+"""
+import argparse, json, os, re, sqlite3, sys, time, urllib.parse, urllib.request, datetime, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import label_screens as LS
+
+API = "https://api.nal.usda.gov/fdc/v1/foods/search"
+CACHE = os.path.expanduser("~/.fdc_upf_cache.db")
+ALIASES = os.path.expanduser("~/.fdc_upf_aliases.json")   # company -> confirmed brand-owner spellings
+CACHE_DAYS = 7
+
+# ---------------------------------------------------------------- ingredient rules
+# Each rule: (tag, test, pattern). test "a" = prong (a); "b" = prong (b); "b_carve" = a (b) trigger the
+# departments asked about exempting ("natural herbs, seeds, spices, seasonings, blends, extracts,
+# and flavorings"). Patterns run on the upper-cased full ingredient text, sub-ingredients included.
+W = r"(?<![A-Z])"; E = r"(?![A-Z])"
+RULES = [
+    # (a) certified colors (FD&C / batch-certified) and their lakes
+    ("certified color", "a", W + r"(FD&C|FD ?& ?C|FDC)\s*(RED|YELLOW|BLUE|GREEN)"),
+    ("certified color", "a", W + r"(RED|YELLOW|BLUE|GREEN)\s*(NO\.?\s*)?(3|5|6|40|1|2)\b(\s*LAKE)?"),
+    ("certified color", "a", W + r"(ALLURA RED|TARTRAZINE|SUNSET YELLOW|BRILLIANT BLUE|INDIGO ?TINE|ERYTHROSINE|FAST GREEN|CITRUS RED|ORANGE B)" + E),
+    ("certified color", "a", W + r"ARTIFICIAL COLOU?RS?" + E),
+    # (a) nonnutritive sweeteners
+    ("nonnutritive sweetener", "a", W + r"(SUCRALOSE|ASPARTAME|ACESULFAME|ACE-?K|SACCHARIN|NEOTAME|ADVANTAME|CYCLAMATE)" + E),
+    ("nonnutritive sweetener", "a", W + r"(STEVIA|STEVIOL|REBAUDIOSIDE|REB[ -]?[AM]|MONK ?FRUIT|LUO HAN GUO|SIRAITIA|THAUMATIN|BRAZZEIN)"),
+    # (b) chemical preservatives
+    ("chemical preservative", "b", W + r"(SODIUM|POTASSIUM|CALCIUM)\s+(BENZOATE|SORBATE|PROPIONATE)" + E),
+    ("chemical preservative", "b", W + r"(BENZOIC|SORBIC|PROPIONIC)\s+ACID" + E),
+    ("chemical preservative", "b", W + r"(BHA|BHT|TBHQ|PROPYL GALLATE|ETHOXYQUIN|EDTA|ETHYLENEDIAMINETETRAACETIC)" + E),
+    ("chemical preservative", "b", W + r"(SODIUM|POTASSIUM)\s+(NITRITE|NITRATE|BISULFITE|METABISULFITE|SULFITE)" + E),
+    ("chemical preservative", "b", W + r"(SULFUR DIOXIDE|NATAMYCIN|NISIN|SODIUM DIACETATE|SODIUM ERYTHORBATE|LAURIC ARGINATE)" + E),
+    ("chemical preservative", "b", r"(TO PRESERVE|AS A PRESERVATIVE|PRESERVATIVES?\)|PRESERVE FRESHNESS|PROTECT FLAVOU?R|RETAIN COLOU?R|MOLD INHIBITOR|MOULD INHIBITOR)"),
+    # (b) sweeteners (nutritive count too: 170.3(o)(21) is a technical effect that imparts sweetness)
+    ("added sweetener", "b", W + r"(SUGAR|CANE SUGAR|BROWN SUGAR|INVERT SUGAR|POWDERED SUGAR)" + E),
+    ("added sweetener", "b", W + r"(CORN SYRUP|GLUCOSE SYRUP|RICE SYRUP|TAPIOCA SYRUP|MALT SYRUP|CANE SYRUP|SYRUP SOLIDS|FRUCTOSE|DEXTROSE|GLUCOSE|SUCROSE|MALTOSE|TREHALOSE|ALLULOSE|TAGATOSE|MOLASSES|HONEY|AGAVE|MAPLE SYRUP|EVAPORATED CANE JUICE|ISOMALTULOSE)" + E),
+    ("added sweetener", "b", W + r"(SORBITOL|MALTITOL|XYLITOL|ERYTHRITOL|MANNITOL|ISOMALT|LACTITOL|POLYDEXTROSE)" + E),
+    # (b) flavor and flavor enhancers
+    ("artificial flavor", "b", W + r"ARTIFICIAL(LY)?\s+FLAVOU?R"),
+    ("flavor enhancer", "b", W + r"(MONOSODIUM GLUTAMATE|MSG|DISODIUM (INOSINATE|GUANYLATE)|YEAST EXTRACT|AUTOLYZED YEAST|HYDROLYZED (VEGETABLE|SOY|CORN|WHEAT) PROTEIN)" + E),
+    ("natural flavor", "b_carve", W + r"(NATURAL\s+(AND ARTIFICIAL\s+)?FLAVOU?R|FLAVOU?RINGS?|SMOKE FLAVOU?R|NATURAL\s+\w+\s+FLAVOU?R)"),
+    ("spice/herb extract", "b_carve", W + r"(SPICE EXTRACTIVES?|OLEORESIN|ROSEMARY EXTRACT|VANILLA EXTRACT)" + E),
+    # (b) texture: emulsifiers, stabilizers, thickeners, texturizers, firming agents
+    ("emulsifier", "b", W + r"(LECITHIN|MONO-? ?AND DIGLYCERIDES|MONOGLYCERIDES|DIGLYCERIDES|POLYSORBATE|SORBITAN|DATEM|SODIUM STEAROYL LACTYLATE|CALCIUM STEAROYL|POLYGLYCEROL|SUCROSE ESTERS|PROPYLENE GLYCOL)" + E),
+    ("gum/stabilizer/thickener", "b", W + r"(XANTHAN|GUAR|CAROB BEAN|LOCUST BEAN|GELLAN|ACACIA|GUM ARABIC|TARA|KONJAC|CELLULOSE GUM|CARBOXYMETHYL|METHYLCELLULOSE|MICROCRYSTALLINE CELLULOSE|CARRAGEENAN|AGAR|ALGIN|PECTIN|GELATIN)" + E),
+    ("modified starch", "b", W + r"(MODIFIED\s*(FOOD|CORN|TAPIOCA|POTATO|WHEAT|RICE)?\s*STARCH|FOOD STARCH-MODIFIED|STARCH,? MODIFIED|MALTODEXTRIN)" + E),
+    ("texturizer/firming agent", "b", W + r"((SODIUM|POTASSIUM|CALCIUM|ALUMINUM)\s+(ACID\s+)?\w*PHOSPHATES?|\w*PYROPHOSPHATE|\w*POLYPHOSPHATES?|HEXAMETAPHOSPHATE|CALCIUM CHLORIDE|SODIUM CITRATE|TRANSGLUTAMINASE)" + E),
+]
+RULES = [(t, k, re.compile(p)) for t, k, p in RULES]
+
+DEF_VERSION = "HHS-USDA-UPF-proposed-2026-12-02"
+DEF_SOURCE = "HHS/USDA Proposed Research Definition of Ultra-Processed Food, released Dec 2 2026, docket FDA-2025-N-1793"
+
+INFANT_MEDICAL = re.compile(r"\b(INFANT FORMULA|BABY FORMULA|MEDICAL FOOD)\b", re.I)
+CRUSH_REPLACEABLE = {"chemical preservative", "gum/stabilizer/thickener", "modified starch"}  # indicative only
+
+
+def split_top(ingredients):
+    """Top-level ingredients, ignoring commas inside parentheses/brackets."""
+    out, depth, cur = [], 0, ""
+    for ch in ingredients:
+        if ch in "([{": depth += 1
+        if ch in ")]}": depth = max(0, depth - 1)
+        if ch in ",;" and depth == 0:
+            if cur.strip(): out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip(): out.append(cur.strip(" ."))
+    return [re.sub(r"^(INGREDIENTS?:|CONTAINS 2% OR LESS OF:?|LESS THAN 2% OF:?)\s*", "", x, flags=re.I) for x in out]
+
+
+def classify(ingredients, category="", description="", food=None):
+    """Return dict: upf_as_written, upf_with_carveouts (natural additives), upf_all_carveouts, triggers."""
+    text = (ingredients or "").upper()
+    if not text.strip():
+        return {"status": "no ingredient list", "upf_as_written": "", "upf_with_carveouts": "", "upf_all_carveouts": "", "carve_category": "",
+                "test_a": "", "test_b": "", "carve_only": "", "excluded": "", "crush_candidate": "", "n_ingredients": 0}
+    hits = collections.OrderedDict()
+    for tag, test, rx in RULES:
+        m = rx.search(text)
+        if m and tag not in hits:
+            hits[tag] = (test, m.group(0).strip(" ,()"))
+    a = [f"{t}: {m}" for t, (k, m) in hits.items() if k == "a"]
+    b = [f"{t}: {m}" for t, (k, m) in hits.items() if k == "b"]
+    bc = [f"{t}: {m}" for t, (k, m) in hits.items() if k == "b_carve"]
+    tops = split_top(text)
+    excluded = ""
+    if INFANT_MEDICAL.search(f"{category} {description}"):
+        excluded = "infant formula / medical food (check)"
+    elif len(tops) == 1 and not a and not b:
+        excluded = "single-ingredient food"
+    upf_written = bool(a) or (bool(b or bc) and not excluded)
+    upf_carve = bool(a) or (bool(b) and not excluded)
+    b_tags = {t for t, (k, _) in hits.items() if k == "b"}
+    cc = carve_category(food or {"foodCategory": category, "description": description}, text, tops, a, b_tags)
+    upf_all = bool(a) or (bool(b) and not excluded and not cc)
+    crush = (not a) and bool(b_tags) and b_tags <= CRUSH_REPLACEABLE
+    return {"status": "ok", "upf_as_written": "UPF" if upf_written else "not UPF",
+            "upf_with_carveouts": "UPF" if upf_carve else "not UPF",
+            "upf_all_carveouts": "UPF" if upf_all else "not UPF", "carve_category": cc,
+            "test_a": "; ".join(a), "test_b": "; ".join(b), "carve_only": "; ".join(bc),
+            "excluded": excluded, "crush_candidate": "yes" if crush else "",
+            "n_ingredients": len(tops)}
+
+
+# ---------------------------------------------------------------- proposed carve-outs (comment questions)
+def nutrient(food, ids, names):
+    """Value per 100 g from an FDC record (search API or bulk JSON shape), or None."""
+    for n in food.get("foodNutrients") or []:
+        nid = n.get("nutrientId") or (n.get("nutrient") or {}).get("id")
+        nname = (n.get("nutrientName") or (n.get("nutrient") or {}).get("name") or "").lower()
+        if nid in ids or any(x in nname for x in names):
+            v = n.get("value", n.get("amount"))
+            if isinstance(v, (int, float)): return float(v)
+    return None
+
+
+def only(tops, allowed):
+    rx = re.compile(r"^(" + "|".join(allowed) + r")$")
+    return all(rx.match(re.sub(r"[^A-Z ,&-]", "", t).strip()) for t in tops)
+
+
+ORGANIC = r"(ORGANIC |RAW |DRY |DRIED |ROASTED |UNSALTED |SALTED |BLANCHED |SLICED |CHOPPED |WHOLE |PASTEURIZED |GRADE A |COOKED |FRESH )*"
+SALT_WATER = ["WATER", "SALT", "SEA SALT"]
+NUTS = ORGANIC + r"(PEANUTS?|ALMONDS?|CASHEWS?|WALNUTS?|PECANS?|PISTACHIOS?|HAZELNUTS?|FILBERTS?|MACADAMIA NUTS?|BRAZIL NUTS?|PINE NUTS?|COCONUT|TREE NUTS?|MIXED NUTS)"
+LEGUMES = ORGANIC + r"(\w+ )?(BEANS?|LENTILS?|PEAS|CHICKPEAS|GARBANZO BEANS?|SPLIT PEAS)"
+WHOLE_GRAIN = ORGANIC + r"((STONE GROUND )?WHOLE (GRAIN )?(WHEAT|DURUM WHEAT|DURUM|OAT|OATS|RYE|BARLEY|CORN|SPELT|SORGHUM|MILLET|KAMUT|EINKORN|EMMER)( DURUM)?( FLOUR| GRAIN| KERNELS)?|BROWN RICE|WILD RICE|OATS|ROLLED OATS|STEEL CUT OATS|QUINOA|BUCKWHEAT|MILLET|AMARANTH|SORGHUM|FARRO|BARLEY|BULGUR|TEFF|SPELT)"
+OILS = ORGANIC + r"((EXTRA )?VIRGIN )?(\w+ )?(OIL|OLIVE OIL)"
+CHEESE_OK = [ORGANIC + r"(MILK|CREAM|SKIM MILK|WHOLE MILK|GOAT MILK|SHEEP MILK|COWS MILK|PART-SKIM MILK)", r"(CHEESE )?CULTURES?", r"(BACTERIAL )?CULTURES?", "SALT", "SEA SALT", r"(MICROBIAL |ANIMAL )?ENZYMES?", "RENNET", r"VEGETABLE RENNET"]
+MILK_OK = [ORGANIC + r"(MILK|SKIM MILK|NONFAT MILK|LOWFAT MILK|REDUCED FAT MILK|CREAM|GRADE A MILK)", r"VITAMIN [AD]\d?( PALMITATE)?", "VITAMIN D3", "VITAMIN A ACETATE"]
+FRESH_CAT = re.compile(r"(PRE-PACKAGED FRUIT|FRUIT\b|VEGETABLES?|POULTRY|FISH|SEAFOOD|EGGS|MEAT|BEEF|PORK|LAMB)", re.I)
+
+
+def carve_category(food, text, tops, a_hits, b_tags=()):
+    """Which proposed carve-out category (comment question) a food falls in, or ''."""
+    cat = (food.get("foodCategory") or food.get("brandedFoodCategory") or "").upper()
+    if a_hits: return ""
+    if "SUPPLEMENT" in cat: return "dietary supplement"
+    if only(tops, CHEESE_OK) and ("CHEESE" in cat or "CHEESE" in (food.get("description") or "").upper()):
+        return "cheese, no added ingredients"
+    if "YOGURT" in cat or "YOGURT" in (food.get("description") or "").upper():
+        added = nutrient(food, {1235}, ["sugars, added", "added sugar"])
+        if added is None and "added sweetener" not in b_tags:
+            added = 0.0   # no sweetener on the label -> no added sugar
+        if added is not None and added * 1.70 <= 2.5:
+            return "yogurt <= 2.5 g added sugar per 2/3 cup (170 g assumed)"
+    if "MILK" in cat and only(tops, MILK_OK): return "fluid milk"
+    if only(tops, [NUTS]):
+        return "nuts / nut spread, nothing added"
+    if only(tops, [OILS]): return "100 percent oil"
+    if len(tops) == 1 and re.fullmatch(ORGANIC + r"(BUTTER|BEEF TALLOW|TALLOW|LARD|GHEE|CREAM)", tops[0]):
+        return "single-ingredient fat"
+    if only(tops, [WHOLE_GRAIN] + SALT_WATER) and any(re.search(WHOLE_GRAIN, t) for t in tops):
+        return "whole grain / unrefined pasta"
+    if only(tops, [LEGUMES] + SALT_WATER) and any(re.search(LEGUMES, t) for t in tops):
+        na = nutrient(food, {1093}, ["sodium"])
+        serv = food.get("servingSize") if (food.get("servingSizeUnit") or "").upper() in ("G", "GRM", "ML", "MLT") else None
+        if na is not None and serv:
+            return "legumes, sodium <= 10% DV" if na * float(serv) / 100 <= 230 else ""
+        return "legumes (sodium not checked)"
+    if FRESH_CAT.search(cat) and len(tops) <= 2 and not b_tags: return "fresh food"   # nothing added
+    return ""
+
+
+# ---------------------------------------------------------------- FDC API with cache and pacing
+def get_key(cli):
+    if cli: return cli
+    if os.environ.get("FDC_API_KEY"): return os.environ["FDC_API_KEY"]
+    p = os.path.expanduser("~/.fdc_key")
+    if os.path.exists(p): return open(p).read().strip()
+    print("No API key found; using DEMO_KEY (only a handful of calls per hour).\n"
+          "Get a free key: https://fdc.nal.usda.gov/api-key-signup.html", file=sys.stderr)
+    return "DEMO_KEY"
+
+
+class FDC:
+    def __init__(self, key):
+        self.key = key
+        self.db = sqlite3.connect(CACHE)
+        self.db.execute("create table if not exists q(query text, page int, fetched real, body text, primary key(query, page))")
+
+    def search(self, query, page=1, size=200):
+        row = self.db.execute("select fetched, body from q where query=? and page=?", (query, page)).fetchone()
+        if row and time.time() - row[0] < CACHE_DAYS * 86400:
+            return json.loads(row[1])
+        params = {"api_key": self.key, "dataType": "Branded", "pageSize": size, "pageNumber": page, "query": query}
+        url = API + "?" + urllib.parse.urlencode(params)
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(url, timeout=60) as r:
+                    left = r.headers.get("X-RateLimit-Remaining")
+                    body = r.read().decode()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    if self.key == "DEMO_KEY":
+                        sys.exit("DEMO_KEY limit reached (a few calls per hour, shared by everyone on your network).\n"
+                                 "Get a free personal key: https://fdc.nal.usda.gov/api-key-signup.html")
+                    sys.exit("FDC rate limit reached (1,000 requests/hour per key). Wait an hour; cached pages stay valid.")
+                if attempt == 3: raise
+                time.sleep(2 * (attempt + 1))
+        if left is not None and left.isdigit() and int(left) < 20:
+            print(f"  note: only {left} API requests left this hour", file=sys.stderr)
+        self.db.execute("insert or replace into q values (?,?,?,?)", (query, page, time.time(), body))
+        self.db.commit()
+        time.sleep(0.4)  # gentle pacing
+        return json.loads(body)
+
+    def pages(self, query, max_pages):
+        first = self.search(query, 1)
+        yield first
+        total = min(first.get("totalPages", 1), max_pages)
+        for p in range(2, total + 1):
+            yield self.search(query, p)
+
+
+def owners(fdc, word, max_pages, rounds=8):
+    """Alias search. Round 1 samples the top results; each later round excludes the spellings
+    already found (-brandOwner:"...") so rarer spellings surface. Returns (total, Counter)."""
+    count, total, found = collections.Counter(), None, []
+    for r in range(rounds):
+        q = f"brandOwner:{word}" + "".join(f' -brandOwner:"{o}"' for o in found)
+        before = set(count)
+        for i, j in enumerate(fdc.pages(q, max_pages if r == 0 else 1)):
+            total = j.get("totalHits") if total is None else total
+            count.update(f.get("brandOwner", "") for f in j.get("foods", []))
+        new = [o for o in count if o not in before]
+        if not new or (r and set(new) <= set(found)):
+            break
+        found = list(count)
+    return total, count
+
+
+def load_aliases():
+    try: return json.load(open(ALIASES))
+    except Exception: return {}
+
+
+def save_alias(company, spellings):
+    d = load_aliases(); d[company] = sorted(set(spellings)); json.dump(d, open(ALIASES, "w"), indent=1)
+    return d[company]
+
+
+def resolve(names):
+    """Expand saved company names into their brand-owner spellings."""
+    d = {k.lower(): v for k, v in load_aliases().items()}
+    out = []
+    for n in names: out += d.get(n.lower(), [n])
+    return list(dict.fromkeys(out))
+
+
+def pull_owner(fdc, owner, max_pages):
+    q = 'brandOwner:"%s"' % owner.replace('"', "")
+    foods = []
+    for j in fdc.pages(q, max_pages):
+        foods += [f for f in j.get("foods", []) if (f.get("brandOwner") or "").strip().lower() == owner.strip().lower()]
+    return foods
+
+
+def pull_upc(fdc, upc):
+    digits = re.sub(r"\D", "", upc)
+    j = fdc.search(f"gtinUpc:{digits}", 1, 50)
+    return [f for f in j.get("foods", []) if re.sub(r"\D", "", f.get("gtinUpc", "")).lstrip("0") == digits.lstrip("0")]
+
+
+# ---------------------------------------------------------------- output
+COLS = ["fdcId", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
+        "upf_as_written", "upf_with_carveouts", "upf_all_carveouts", "carve_category", "test_a", "test_b", "carve_only", "excluded",
+        "crush_candidate", "fop", "fop_detail", "gluten", "gluten_note", "vegan", "vegan_note",
+        "kosher", "kosher_note", "halal", "halal_note", "servingSize", "servingSizeUnit", "n_ingredients", "ingredients"]
+
+
+def rows_for(foods):
+    rows, seen = [], set()
+    for f in foods:
+        if f.get("fdcId") in seen: continue
+        seen.add(f.get("fdcId"))
+        c = classify(f.get("ingredients", ""), f.get("foodCategory", ""), f.get("description", ""), f)
+        r = {k: f.get(k, "") for k in COLS if k in f or k in ("fdcId",)}
+        r.update(c)
+        r["description"] = (f.get("description") or "").strip()
+        text, desc = (f.get("ingredients") or "").upper(), r["description"]
+        if text.strip():
+            r["gluten"], r["gluten_note"] = LS.gluten(text, desc)
+            r["vegan"], r["vegan_note"] = LS.vegan(text)
+            r["kosher"], r["kosher_note"] = LS.kosher(text, desc)
+            r["halal"], r["halal_note"] = LS.halal(text, desc)
+        r["fop"], r["fop_detail"] = LS.fop(f, nutrient)
+        rows.append(r)
+    return rows
+
+
+def summary(rows):
+    n = len(rows)
+    ok = [r for r in rows if r.get("status") == "ok"]
+    s = collections.OrderedDict()
+    s["SKUs pulled"] = n
+    s["SKUs with an ingredient list"] = len(ok)
+    s["UPF, definition as written"] = sum(r["upf_as_written"] == "UPF" for r in ok)
+    s["UPF, if natural flavourings/spice extracts are carved out"] = sum(r["upf_with_carveouts"] == "UPF" for r in ok)
+    s["UPF, if all categories the departments asked about are carved out"] = sum(r["upf_all_carveouts"] == "UPF" for r in ok)
+    s["Caught by test (a): colours / nonnutritive sweeteners"] = sum(bool(r["test_a"]) for r in ok)
+    s["Crush candidates (only preservatives/gums/modified starch trigger it; indicative)"] = sum(r["crush_candidate"] == "yes" for r in ok)
+    s["FOP: at least one 'High' (proposed Nutrition Info box)"] = sum(r.get("fop", "").startswith("High") for r in rows)
+    s["FOP: not checked (no gram/ml serving or nutrients)"] = sum(r.get("fop") == "not checked" for r in rows)
+    for k in ("gluten", "vegan", "kosher", "halal"):
+        c = collections.Counter(r.get(k, "") for r in ok)
+        s[f"{k.capitalize()}: no / check / eligible-or-labelled"] = f"{c['no']} / {c['check']} / {sum(v for kk, v in c.items() if kk.startswith(('eligible', 'labelled')))}"
+    trig = collections.Counter()
+    for r in ok:
+        for part in filter(None, (r["test_a"] + "; " + r["test_b"] + "; " + r["carve_only"]).split("; ")):
+            trig[part.split(":")[0]] += 1
+    return s, trig
+
+
+def write_xlsx(path, rows, meta):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+    wb = Workbook(); ws = wb.active; ws.title = "Summary"
+    s, trig = summary(rows)
+    hdr = Font(bold=True, color="FFFFFF"); fill = PatternFill("solid", fgColor="800020")
+    ws.append(["Measure", "Value"]); [setattr(c, "font", hdr) or setattr(c, "fill", fill) for c in ws[1]]
+    for k, v in s.items(): ws.append([k, v])
+    ws.append([]); ws.append(["Trigger", "SKUs"]); [setattr(c, "font", Font(bold=True)) for c in ws[ws.max_row]]
+    for k, v in trig.most_common(): ws.append([k, v])
+    ws.append([]);
+    for k, v in meta.items(): ws.append([k, v])
+    ws.column_dimensions["A"].width = 70; ws.column_dimensions["B"].width = 40
+    sk = wb.create_sheet("SKUs"); sk.append(COLS)
+    for c in sk[1]: c.font = hdr; c.fill = fill
+    for r in rows: sk.append([r.get(c, "") for c in COLS])
+    for i, c in enumerate(COLS, 1):
+        sk.column_dimensions[get_column_letter(i)].width = {"ingredients": 80, "description": 40, "test_b": 45}.get(c, 18)
+    sk.freeze_panes = "A2"; sk.auto_filter.ref = sk.dimensions
+    nt = wb.create_sheet("Read me")
+    for line in __doc__.strip().splitlines(): nt.append([line])
+    nt.column_dimensions["A"].width = 120
+    wb.save(path)
+
+
+def report(rows, meta, out):
+    s, trig = summary(rows)
+    for k, v in s.items(): print(f"{k:<80} {v:>7}")
+    print("Top triggers:", ", ".join(f"{k} ({v})" for k, v in trig.most_common(6)))
+    if out:
+        write_xlsx(out, rows, meta); print("wrote", out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["owners", "alias", "brand", "upc", "text"])
+    ap.add_argument("args", nargs="*")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--owner", action="append", default=[], help="extra brand-owner spelling to include")
+    ap.add_argument("--out"); ap.add_argument("--key"); ap.add_argument("--max-pages", type=int, default=60)
+    a = ap.parse_args()
+    if a.cmd == "alias":
+        if a.list or not a.args:
+            for k, v in load_aliases().items(): print(f"{k}: " + " | ".join(v))
+            return
+        if len(a.args) < 2: sys.exit('usage: alias "Company" "Owner spelling 1" ["Owner spelling 2" ...]')
+        print(f"saved {a.args[0]}: " + " | ".join(save_alias(a.args[0], a.args[1:]))); return
+    if not a.args: sys.exit("missing argument")
+    if a.cmd == "text":
+        print(json.dumps(classify(" ".join(a.args)), indent=1)); return
+    fdc = FDC(get_key(a.key))
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    if a.cmd == "owners":
+        word = " ".join(a.args)
+        total, c = owners(fdc, word, min(a.max_pages, 5))
+        print(f"{total} SKUs mention '{word}' in the brand owner. Spellings found:")
+        for o, n in c.most_common(): print(f"  {n:>5}  {o}")
+        if total and total > sum(c.values()):
+            print(f"  (counts are from a sample of {sum(c.values())} of {total} SKUs; use 'brand' for exact totals)")
+        saved = {k: v for k, v in load_aliases().items() if word.lower() in k.lower()}
+        for k, v in saved.items(): print(f"  already saved as '{k}': " + " | ".join(v))
+        return
+    if a.cmd == "brand":
+        names = resolve(a.args + a.owner)
+        foods = []
+        for o in names:
+            got = pull_owner(fdc, o, a.max_pages); print(f"  {len(got):>6} SKUs  {o}"); foods += got
+        meta = {"Brand owners": " | ".join(names)}
+    else:
+        foods = []
+        for u in a.args: foods += pull_upc(fdc, u)
+        meta = {"UPCs": " ".join(a.args)}
+    meta.update({"Pulled from": "USDA FoodData Central API (Branded Foods)", "Pulled at": stamp,
+                 "Definition": DEF_SOURCE, "Definition version": DEF_VERSION,
+                 "Columns": "as written = definition text; with carve-outs = natural flavourings/spices exempt; all carve-outs = also the dairy, grain, legume, nut, oil, fresh-food and supplement categories the departments asked about",
+                 "Not checked": "'healthy' exclusion (21 CFR 101.65); whole-food exclusion needs judgement",
+                 "Status": "Screening aid only. Not a legal determination."})
+    report(rows_for(foods), meta, a.out)
+
+
+if __name__ == "__main__":
+    main()

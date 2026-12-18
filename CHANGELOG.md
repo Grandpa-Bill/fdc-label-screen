@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.0.0 - 2026-12-17
+Definition version: `HHS-USDA-UPF-proposed-2026-12-02`
+
+- UPF screening against the HHS/USDA proposed research definition (Dec 2, 2026; docket FDA-2025-N-1793):
+  prongs (a) and (b), the four exclusions, the natural-additives carve-out, and the category carve-outs
+  the departments asked about. Verbatim text in `references/`.
+- FOP screening against FDA's proposed Nutrition Info box (Jan 16, 2025; docket FDA-2024-N-2910; not final).
+- Gluten-free, vegan, kosher and halal ingredient screens; certified-ingredient allowlist.
+- Live FoodData Central API client: brand-owner alias search with exclusion rounds, saved aliases,
+  paging, 7-day cache, rate-limit handling. No bulk download needed.
+- Fixes found in testing on ~6,000 real FDC records: whole-grain pattern matched "whole blueberries";
+  fresh-food carve-out excused added sugar; plain yogurt without an added-sugars value stayed UPF;
+  insects passed vegan/kosher; cream of tartar missed the grape check; one-word "MODIFIED CORNSTARCH"
+  and pyrophosphates were missed.

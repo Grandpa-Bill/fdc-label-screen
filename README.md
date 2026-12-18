@@ -1,0 +1,109 @@
+# FDC Label Screen: FDA ultra-processed food (UPF) analysis for branded foods
+
+Screen any company's US food products against the **proposed FDA/USDA definition of ultra-processed food**,
+live from USDA FoodData Central. No bulk download, no database to build.
+
+> *"Which of this company's SKUs would be ultra-processed under the proposed definition, and why?"*
+> One command answers it, with the ingredient that triggered each result.
+
+The same pull also screens the **proposed FDA front-of-package (FOP) Nutrition Info box**, and
+**gluten-free, vegan, kosher and halal** eligibility.
+
+## Why this exists
+
+On December 2, 2026, HHS and USDA proposed the first federal research definition of ultra-processed food
+(docket **FDA-2025-N-1793**; comments due January 4, 2027). It is based on the ingredient list, so it can be
+tested product by product against the ~440,000 branded foods in FoodData Central (FDC).
+This tool does that, quoting the definition exactly and showing its work.
+
+Use it to:
+- **Size the impact of the proposed UPF definition** on a company, brand, or category, with evidence for a docket comment.
+- **Compare readings:** the definition as written, with the natural-flavourings carve-out, and with every category
+  carve-out the departments asked about (yogurt, cheese, whole grains, legumes, nuts, oils, supplements, fresh food).
+- **Find reformulation targets:** SKUs that fail only on preservatives, gums or modified starch.
+- **Check FOP exposure:** which SKUs would show "High" for saturated fat, sodium or added sugars.
+- **Screen claims:** gluten-free, vegan, kosher and halal eligibility from the ingredient list.
+
+## What it checks
+
+| Screen | Basis | Answers |
+|---|---|---|
+| **Ultra-processed food (UPF)** | HHS/USDA proposed research definition, Dec 2 2026 (FDA-2025-N-1793). Exact text in [`references/`](references/upf-definition-2026-12-02.md) | UPF / not UPF, three readings, plus the triggering ingredient |
+| **Front-of-package (FOP)** | FDA proposed Nutrition Info box, Jan 16 2025 (FDA-2024-N-2910). **Not final.** Low ≤ 5% DV, High ≥ 20% DV per serving | High: sodium / saturated fat / added sugars, or no High |
+| **Gluten-free** | Gluten grains in the ingredients (21 CFR 101.91) | no / check / eligible (unverified) |
+| **Vegan** | Animal-derived ingredients | no / check / eligible (unverified) |
+| **Kosher** | Pork, shellfish, insects, meat with dairy; grape products need supervision | no / check / eligible (unverified) |
+| **Halal** | Pork and alcohol; meat, gelatin and flavour sources | no / check / eligible (unverified) |
+
+FDC holds **no certification data**. Gluten-free, vegan, kosher and halal are ingredient screens: they can rule a
+product out or show nothing blocks it. They never certify. Each "no" or "check" names the ingredient responsible.
+
+## Quick start
+
+1. **Get a free FDC API key:** https://fdc.nal.usda.gov/api-key-signup.html
+   Save it in `~/.fdc_key`, or set the `FDC_API_KEY` environment variable. Never commit it.
+2. **Install:** `pip install -r requirements.txt` (Python 3.9+)
+3. **Run:**
+
+```bash
+# 1. Alias search: one company appears under many brand-owner spellings in FDC
+python3 scripts/fdc_upf.py owners acme
+
+# 2. Save the spellings that really are that company
+python3 scripts/fdc_upf.py alias "Acme" "Acme Foods Inc." "ACME FOODS SAUCES DIVISION"
+
+# 3. Pull every SKU and screen it
+python3 scripts/fdc_upf.py brand "Acme" --out acme_screen.xlsx
+
+# Or check specific products, or a single ingredient list
+python3 scripts/fdc_upf.py upc 0012345678905 --out check.xlsx
+python3 scripts/fdc_upf.py text "WATER, SUGAR, XANTHAN GUM, RED 40"
+```
+
+The Excel report has a **Summary** sheet (counts, top UPF triggers, definition version, pull date) and a
+**SKUs** sheet with one row per product. See [`examples/example_output.csv`](examples/example_output.csv).
+
+## Use it with Claude
+
+This folder is also a Claude skill (`SKILL.md`). Add `fdc-label-screen.skill` as a skill. Claude then runs
+the alias search, **shows you the brand-owner spellings to choose from before pulling anything**, and reports
+the results with their limits stated.
+
+## How the UPF rules are applied
+
+A processed food is UPF if it contains **(a)** a certified colour or a nonnutritive sweetener, or **(b)** a chemical
+preservative or an added ingredient that imparts sweetness, flavour or texture. Prong (b) is waived for infant
+formula and medical food, foods meeting FDA "healthy", whole foods (including fermented), and single-ingredient foods.
+
+Three readings per SKU:
+1. **As written:** the definition text only. Any added sweetener, including sugar, triggers (b).
+2. **With carve-outs:** natural herbs, spices, extracts and flavourings don't trigger (b).
+3. **All carve-outs:** also the dairy, grain, legume, nut, oil, fresh-food and supplement categories the
+   departments asked about. These are comment questions, not the definition.
+
+Tested on about 6,000 real FDC records. See [`CHANGELOG.md`](CHANGELOG.md) for what testing caught and fixed.
+
+## Limits: read before citing results
+
+- **Screening aid, not a legal determination.** Both the UPF definition and the FOP rule are proposals and may change.
+- **FDC labels are as submitted by brand owners** and can be out of date. Check `publishedDate`.
+- **Not evaluated:** the FDA "healthy" exclusion. The whole-food exclusion needs judgement on borderline products.
+- **FOP:** many older labels have no added-sugars value; the report says how many.
+- **Rate limits:** 1,000 FDC requests per hour per key, 200 products per request. Results are cached for 7 days.
+
+## Certified ingredients
+
+If you supply a certified ingredient (for example kosher or halal), list it in
+[`data/certified_ingredients.json`](data/certified_ingredients.json). Products declaring it by that name won't be
+flagged for that ingredient. The finished product still needs its own certification.
+
+## Tests
+
+`python -m pytest tests` runs hand-checked cases plus 30 real FDC records (public domain data).
+If you think a product is misclassified, open an issue with its UPC, its ingredient list, and the answer you expect.
+
+## Credits and licence
+
+By Bill Broddy ("Grandpa Bill"), Summerland, BC. Data: USDA FoodData Central (public domain).
+Code: [MIT](LICENSE). Docs and definition notes: [CC BY 4.0](LICENSE-docs).
+The definition text in `references/` is a US government work.

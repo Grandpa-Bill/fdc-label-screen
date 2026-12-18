@@ -1,0 +1,13 @@
+{
+  "_readme": "Ingredients whose certification you hold on file. When one of these label names appears in an ingredient list, the kosher/halal screens stop treating that ingredient as a reason for 'check' and note the certification. The finished product still needs its own certification. Entries whose label_names contain [INSERT] are ignored.",
+  "ingredients": [
+    {
+      "supplier": "Example Supplier Inc.",
+      "product": "Example certified ingredient",
+      "label_names": ["[INSERT exact ingredient declaration as printed on labels]"],
+      "certifications": {"kosher": "[INSERT certifier]", "halal": "[INSERT certifier]"},
+      "kosher_status": "[INSERT pareve / dairy / meat]",
+      "evidence": "[INSERT certificate number and expiry]"
+    }
+  ]
+}

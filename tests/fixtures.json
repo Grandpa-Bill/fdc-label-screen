@@ -1,0 +1,1156 @@
+[
+ {
+  "record": {
+   "fdcId": 451505,
+   "gtinUpc": "728028308617",
+   "brandOwner": "STUFF'S MALLOWS",
+   "description": "STUFFED MARSHMALLOWS",
+   "foodCategory": "Candy",
+   "ingredients": "CHOCOLATE CHIPS (SUGAR, CHOCOLATE LIQUOR, COCOA BUTTER (MILK), SOY LECITHIN, AND VANILLA), PEANUT BUTTER CHIPS (PARTIALLY DEFATTED PEANUTS, SUGAR, PARTIALLY HYDROGENATED VEGETABLE OIL (PALM KERNEL AND SOYBEAN OIL), CORN SYRUP SOLIDS, DEXTROSE, REDUCED MINERALS WHEY (MILK), CONTAINS 2% OR LESS OF: SALT, VANILLIN, ARTIFICIAL FLAVOR, SOY LECITHIN,) SUGAR, CORN SYRUP, WATER, GELATIN, CONFECTIONERS SUGAR, CORNSTARCH, NATURAL FLAVORS, SALT, CANOLA OIL",
+   "servingSize": 29.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 121.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 6.9
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 356573,
+   "gtinUpc": "5051379025588",
+   "brandOwner": "FRESH & EASY",
+   "description": "FRESH & EASY, MAYOCOBA BEANS",
+   "foodCategory": "Vegetable and Lentil Mixes",
+   "ingredients": "MAYOCOBA BEANS.",
+   "servingSize": 45.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 22.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "not UPF",
+   "upf_with_carveouts": "not UPF",
+   "upf_all_carveouts": "not UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1125913,
+   "gtinUpc": "626394326153",
+   "brandOwner": "BASSE",
+   "description": "ROASTED, CANDIED, YOGURT & MILK CHOCOLATE COVERED PEANUTS WITH ROASTED ALMONDS AND CRANBERRIES PARTY MIX, ROASTED, CANDIED, YOGURT & MILK CHOCOLATE COVERED PEANUTS WITH ROASTED ALMONDS AND CRANBERRIES",
+   "foodCategory": "Popcorn, Peanuts, Seeds & Related Snacks",
+   "ingredients": "ROASTED PEANUTS (PEANUTS, CANOLA OIL, SALT), DRIED CRANBERRIES (CRANBERRIES, SUGAR, SUNFLOWER OIL), RED SUGAR COATED PEANUTS (PEANUTS, FINE SUGAR, ICING SUGAR, GLUCOSE, CANOLA OIL, GUM ARABIC, SOY LECITHIN, COLOR FD&C RED#40), ROASTED ALMONDS (ALMONDS, CANOLA OIL), YOGURT COATING (SUGAR, PALM KERNEL OIL, NONFAT MILK, YOGURT CULTURE, SOY LECITHIN, SALT, VANILLA, TITANIUM DIOXIDE, GUM ARABIC, CONFECTIONER'S GLAZE), MILK CHOCOLATE COATING (SUGAR, COCOA BUTTER, CHOCOLATE LIQUOR, WHOLE MILK POWDER, SOY LECITHIN, VANILLA EXTRACT, GUM ARABIC, CONFECTIONER'S GLAZE).",
+   "servingSize": 30.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 167.0
+    },
+    {
+     "nutrient": {
+      "id": 1235,
+      "name": "Sugars, added"
+     },
+     "amount": 23.3
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 6.67
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1726811,
+   "gtinUpc": "034000016075",
+   "brandOwner": "The Hershey Company",
+   "description": "CREAMY PEANUT BUTTER, CARAMEL, PEANUTS AND PECANS WRAPPED IN MILK CHOCOLATE CLUSTERS, CREAMY PEANUT BUTTER, CARAMEL",
+   "foodCategory": "Candy",
+   "ingredients": "MILK CHOCOLATE [SUGAR; COCOA BUTTER; CHOCOLATE; SKIM MILK; MILK FAT; LACTOSE; LECITHIN (SOY); PGPR]; PEANUTS; SUGAR; HIGH FRUCTOSE CORN SYRUP; HYDROGENATED VEGETABLE OIL (PALM KERNEL OIL; COCONUT OIL; SOYBEAN OIL]; PARTIALLY DEFATTED PEANUTS; DEXTROSE; CONTAINS 2% OR LESS OF: PECANS; CORN SYRUP SOLIDS; SKIM MILK; DAIRY BUTTER (MILK); COCOA; SALT; WHEY (MILK); PALM KERNEL OIL; MONO- AND DIGLYCERIDES; LECITHIN (SOY); ARTIFICIAL FLAVOR; CARRAGEENAN; MILK FAT; TBHQ AND CITRIC ACID, TO MAINTAIN FRESHNESS; DISODIUM PHOSPHATE; ALMONDS; MACADAMIA NUTS; HAZELNUTS.",
+   "servingSize": 29.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 379.0
+    },
+    {
+     "nutrient": {
+      "id": 1235,
+      "name": "Sugars, added"
+     },
+     "amount": 44.8
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 15.5
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: saturated fat, added sugars",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 2168757,
+   "gtinUpc": "818334001668",
+   "brandOwner": "Lam Brothers, Inc.",
+   "description": "100% PURE CORN OIL",
+   "foodCategory": "Vegetable & Cooking Oils",
+   "ingredients": "100% CORN OIL.",
+   "servingSize": 14.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 14.3
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "not UPF",
+   "upf_with_carveouts": "not UPF",
+   "upf_all_carveouts": "not UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 717540,
+   "gtinUpc": "20448721",
+   "brandOwner": "PREFERRED SELECTION",
+   "description": "TOMATO SAUCE WITH ARUGULA AND PARMIGIANA REGGIANO CHEESE, RUCOLA & PARMIGIANO REGGIANO",
+   "foodCategory": "Prepared Pasta & Pizza Sauces",
+   "ingredients": "DICED TOMATOES, TOMATO PASTE, ARUGULA, ONIONS, SUNFLOWER OIL, PARMIGIANO REGGIANO CHEESE (MILK, SALT, RENNET) 3%, SALT, CASHEWS, SUGAR, GARLIC, LACTIC ACID, BLACK PEPPER.",
+   "servingSize": 125.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 496.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 1.6
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: sodium",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1137824,
+   "gtinUpc": "10026400417665",
+   "brandOwner": "DARIGOLD",
+   "description": "CHOCOLATE 1% LOW FAT MILK, CHOCOLATE",
+   "foodCategory": "Milk",
+   "ingredients": "LOWFAT MILK, LIQUID SUGAR (SUGAR, WATER), COCOA PROCESSED WITH ALKALI, SALT, CARRAGEENAN, VANILLIN, VITAMIN A PALMITATE, VITAMIN D3.",
+   "servingSize": 414.0,
+   "servingSizeUnit": "ml",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 89.0
+    },
+    {
+     "nutrient": {
+      "id": 1235,
+      "name": "Sugars, added"
+     },
+     "amount": 6.8
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.72
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: added sugars",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1851617,
+   "gtinUpc": "089397100173",
+   "brandOwner": "Vidette Inc",
+   "description": "RACCONTO, WHOLE WHEAT SPAGHETTI",
+   "foodCategory": "Pasta by Shape & Type",
+   "ingredients": "100% WHOLE DURUM WHEAT FLOUR",
+   "servingSize": 56.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "not UPF",
+   "upf_with_carveouts": "not UPF",
+   "upf_all_carveouts": "not UPF",
+   "fop": "no High",
+   "gluten": "no",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 372046,
+   "gtinUpc": "055369902731",
+   "brandOwner": "CLOVER VALLEY",
+   "description": "APPLESAUCE",
+   "foodCategory": "Wholesome Snacks",
+   "ingredients": "APPLES, HIGH FRUCTOSE CORN SYRUP, WATER, ASCORBIC ACID (VITAMIN C), CINNAMON.",
+   "servingSize": 113.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1884758,
+   "gtinUpc": "041224701687",
+   "brandOwner": "American Roland Food LLC",
+   "description": "ROLAND, SPICED TAHINI GROUND SESAME SEEDS",
+   "foodCategory": "Salad Dressing & Mayonnaise",
+   "ingredients": "WHITE SESAME SEEDS, RED CHILI PEPPER, PAPRIKA OLEORESIN.",
+   "servingSize": 28.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 8.93
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "not UPF",
+   "upf_all_carveouts": "not UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1862477,
+   "gtinUpc": "070200510074",
+   "brandOwner": "T. Marzetti Company",
+   "description": "LIGHT SUPREME CAESAR DRESSING, LIGHT SUPREME CAESAR",
+   "foodCategory": "Salad Dressing & Mayonnaise",
+   "ingredients": "WATER, SOYBEAN OIL, ROMANO AND PARMESAN CHEESE (PART SKIM MILK, CHEESE CULTURES, SALT, ENZYMES), RED WINE VINEGAR, EGG YOLK, SALT, SUGAR, MODIFIED CORN STARCH, DISTILLED VINEGAR, EXTRA VIRGIN OLIVE OIL, DEHYDRATED GARLIC, LEMON JUICE CONCENTRATE, MUSTARD SEED, SPICES, AUTOLYZED YEAST EXTRACT, XANTHAN GUM, PHOSPHORIC ACID, ANCHOVIES, MOLASSES, CARAMEL COLOR, TAMARIND, NATURAL FLAVOR.",
+   "servingSize": 31.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 968.0
+    },
+    {
+     "nutrient": {
+      "id": 1235,
+      "name": "Sugars, added"
+     },
+     "amount": 3.2
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 4.84
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 356470,
+   "gtinUpc": "5051379049782",
+   "brandOwner": "FRESH & EASY",
+   "description": "LIGHT ICE CREAM",
+   "foodCategory": "Ice Cream & Frozen Yogurt",
+   "ingredients": "MILK, SUGAR, CREAM, CHOCOLATE CHUNKS (SUGAR, COCONUT OIL, COCOA, BUTTER OIL, SOY LECITHIN, VANILLA), CORN SYRUP, NATURAL PEPPERMINT EXTRACT, TAPIOCA STARCH, WHEY PROTEIN ISOLATE, MONO- AND DI-GLYCERIDES, GUAR GUM, TARA GUM, CELLULOSE GUM, XANTHAN GUM, CARRAGEENAN, DEXTROSE, VITAMIN A PALMITATE.",
+   "servingSize": 65.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 77.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 6.15
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: saturated fat",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "eligible (unverified)",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 577505,
+   "gtinUpc": "07819706",
+   "brandOwner": "A&W",
+   "description": "A&W, ROOT BEER, AGED VANILLA",
+   "foodCategory": "Soda",
+   "ingredients": "CARBONATED WATER, HIGH FRUCTOSE CORN SYRUP, CARAMEL COLOR, SODIUM BENZOATE (PRESERVATIVE), NATURAL AND ARTIFICIAL FLAVORS, QUILLAIA EXTRACT.",
+   "servingSize": 221.0,
+   "servingSizeUnit": "ml",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 23.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: saturated fat, added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 2151819,
+   "gtinUpc": "852675772696",
+   "brandOwner": "Bailey Painting",
+   "description": "COCONUT BRITTLE BUGITOS, COCONUT BRITTLE",
+   "foodCategory": "Candy",
+   "ingredients": "TOASTED MEALWORMS, ORGANIC COCONUT, SUGAR, VANILLA BEAN",
+   "servingSize": 40.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 32.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 7.5
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "no",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 372546,
+   "gtinUpc": "072036985378",
+   "brandOwner": "Harris-Teeter Inc.",
+   "description": "HARRIS TEETER, MEDIUM THICK & CHUNKY SALSA",
+   "foodCategory": "Dips & Salsa",
+   "ingredients": "DICED TOMATOES, WATER, JALAPENO PEPPERS, TOMATO PASTE, ONIONS, DISTILLED VINEGAR, DEHYDRATED ONIONS, SALT, DEHYDRATED GARLIC, CITRIC ACID, NATURAL FLAVOR.",
+   "servingSize": 30.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 533.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "not UPF",
+   "upf_all_carveouts": "not UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "check",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1865048,
+   "gtinUpc": "813568002559",
+   "brandOwner": "Coast to Coast Produce",
+   "description": "RED KIDNEY BEANS",
+   "foodCategory": "Vegetable and Lentil Mixes",
+   "ingredients": "RED KIDNEY BEANS (GLUTEN FREE).",
+   "servingSize": 100.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 11.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "not UPF",
+   "upf_with_carveouts": "not UPF",
+   "upf_all_carveouts": "not UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1119105,
+   "gtinUpc": "629014010265",
+   "brandOwner": "NOT A BRANDED ITEM",
+   "description": "GINGERBREAD TRAIN KIT",
+   "foodCategory": "Cookies & Biscuits",
+   "ingredients": "GINGERBREAD: BLEACHED ENRICHED WHEAT FLOUR (WHEAT FLOUR, NIACIN, REDUCED IRON, THIAMINE MONONITRATE, RIBOFLAVIN, FOLIC ACID, ASCORBIC ACID ADDED AS A DOUGH CONDITIONER, ENZYME), SUGAR, PALM OIL, MOLASSES, WATER, SPICE COLOR (CARAMEL), LEAVENING (SODIUM BICARBONATE), SALT. ICINGS: SUGAR, WATER, PALM OIL, CORNSTARCH, HIGH FRUCTOSE CORN SYRUP, CORN SYRUP, MODIFIED CORNSTARCH, SALT, ACETYLATED MONOGLYCERIDES (EMULSIFIER), ARTIFICIAL FLAVOR, COLOR (TITANIUM DIOXIDE, FD&C YELLOW #5, FD&C BLUE #1), POLYSORBATE 60, POTASSIUM SORBATE (PRESERVATIVE), CITRIC ACID. MINI JELLIES: CORN SYRUP, SUGAR, CORNSTARCH, WATER, NATURAL AND ARTIFICIAL FLAVOR, CITRIC ACID, SODIUM CITRATE, COLOR (TITANIUM DIOXIDE, FD&C YELLOW #5, FD&C YELLOW #6, FD&C RED #40, FD&C BLUE #1, FD&C BLUE #2). MINI BEADS: DEXTROSE, CORN SYRUP, CITRIC ACID, CALCIUM STEARATE, TAPIOCA DEXTRIN, COLOR (TITANIUM DIOXIDE, FD&C RED #3, FD&C RED #40, FD&C YELLOW #5, FD&C YELLOW #6, FD&C BLUE #1), SHELLAC, CARNAUBA WAX, ARTIFICIAL FLAVOR. SNOWFLAKE SPRINKLES: ICING SUGAR (SUGAR, CORNSTARCH), MODIFIED CORNSTARCH, PALM KERNEL OIL, SUNFLOWER LECITHIN, COLOR (FD&C BLUE #1), POLYSORBATE 60.",
+   "servingSize": 30.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 283.0
+    },
+    {
+     "nutrient": {
+      "id": 1235,
+      "name": "Sugars, added"
+     },
+     "amount": 43.3
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 5.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: added sugars",
+   "gluten": "no",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 531054,
+   "gtinUpc": "4560160771845",
+   "brandOwner": "WANT[tilde]WANT",
+   "description": "REFRESH! GUMMY",
+   "foodCategory": "Candy",
+   "ingredients": "CORN SYRUP, SUGAR, MODIFIED POTATO STARCH, GELATIN, CITRIC ACID, CONCENTRATED APPLE JUICE, TARTARIC ACID, FUMARIC ACID, ARTIFICIAL FLAVOR, NATURAL COLOR (TURMERIC).",
+   "servingSize": 25.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1859150,
+   "gtinUpc": "073570151373",
+   "brandOwner": "HP Hood LLC",
+   "description": "HUMMUS, ORIGINAL",
+   "foodCategory": "Dips & Salsa",
+   "ingredients": "CHICKPEAS, WATER, SESAME TAHINI, SUNFLOWER OIL, OLIVE OIL, SEA SALT, CITRIC ACID, GARLIC, SODIUM BENZOATE & POTASSIUM SORBATE (TO PRESERVE FRESHNESS), GUAR GUM, CUMIN.",
+   "servingSize": 28.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 375.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 1.79
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 769624,
+   "gtinUpc": "05391517593792",
+   "brandOwner": "",
+   "description": "TUC CRACKERS BACON",
+   "foodCategory": "Dough Based Products / Meals",
+   "ingredients": "Ingredients: WHEAT flour, palm oil, glucose syrup, BARLEY malt extract, salt, EGGS, raising agents (ammonium carbonates, sodium carbonates), whey powder (from MILK), flavourings and smoke flavouring, flavour enhancers (E 621, E 631, E 627), onion powder, sugar, bacon powder (0,1 %), colours (ammonia caramel, carmines), flour treatment agent (sodium METABISULPHITE), spices. MAY CONTAIN SOYA AND SESAME SEEDS.",
+   "servingSize": 100.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 10.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: saturated fat",
+   "gluten": "no",
+   "vegan": "no",
+   "kosher": "no",
+   "halal": "no"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 410978,
+   "gtinUpc": "5051379052737",
+   "brandOwner": "FRESH & EASY",
+   "description": "BALSAMIC VINAIGRETTE",
+   "foodCategory": "Salad Dressing & Mayonnaise",
+   "ingredients": "WATER, BALSAMIC VINEGAR, SUGAR, EXTRA VIRGIN OLIVE OIL, CANOLA OIL, CONTAINS 2% OR LESS OF: GARLIC, SPICES, SALT, DIJON MUSTARD (WATER, MUSTARD SEED, DISTILLED VINEGAR, SALT, WHITE WINE, CITRIC ACID, TARTARIC ACID, SPICES), DISTILLED VINEGAR, DRIED ONION, XANTHAN GUM, CITRIC ACID, NATURAL FLAVOR, LACTIC ACID, DRIED RED BELL PEPPER.",
+   "servingSize": 30.0,
+   "servingSizeUnit": "ml",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 700.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "check",
+   "kosher": "check",
+   "halal": "no"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 410537,
+   "gtinUpc": "853923002534",
+   "brandOwner": "Noosa Yoghurt, LLC",
+   "description": "FINEST YOGHURT",
+   "foodCategory": "Yogurt",
+   "ingredients": "GRADE A PASTEURIZED MILK, FRUIT PUREE (RHUBARB, CANE SUGAR, STRAWBERRIES, WATER, PECTIN, LOCUST BEAN GUM, FRUIT AND VEGETABLE JUICE, LEMON JUICE CONCENTRATE), CANE SUGAR, HONEY, KOSHER GELATIN, PECTIN, LIVE ACTIVE CULTURES (S. THERMOPHILUS, L. BULGARICUS, L. ACIDOPHILUS, BIFIDUS, AND L. CASEI.)",
+   "servingSize": 113.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 49.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 2.65
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 364149,
+   "gtinUpc": "054100001801",
+   "brandOwner": "Pinnacle Foods Group LLC",
+   "description": "VLASIC, BREAD & BUTTER SPEARS",
+   "foodCategory": "Pickles, Olives, Peppers & Relishes",
+   "ingredients": "CUCUMBERS, WATER, DISTILLED VINEGAR, SALT, SPICE, CALCIUM CHLORIDE, SUCRALOSE, YELLOW 5.",
+   "servingSize": 28.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 607.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: saturated fat)",
+   "gluten": "eligible (unverified)",
+   "vegan": "eligible (unverified)",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1110257,
+   "gtinUpc": "786516760079",
+   "brandOwner": "CHAPPAQUA CRUNCH",
+   "description": "BLUEBERRIES & BANANAS SIMPLY GRANOLA, BLUEBERRIES & BANANAS",
+   "foodCategory": "Cereal",
+   "ingredients": "WHOLE GRAIN CERTIFIED ORGANIC ROLLED OATS, DRIED CANE SYRUP, HONEY, MAPLE SYRUP, PUFFED MILLET, CERTIFIED ORGANIC CRISP BROWN RICE, FREEZE-DRIED BANANAS, FREEZE-DRIED WILD BLUEBERRIES, NON-GMO EXPELLER PRESSED CANOLA OIL, & SPICES.",
+   "servingSize": 30.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 1.67
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "check",
+   "vegan": "no",
+   "kosher": "eligible (unverified)",
+   "halal": "eligible (unverified)"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1106915,
+   "gtinUpc": "813090000000",
+   "brandOwner": "GUNTHER'S GOURMET",
+   "description": "PINEAPPLE & ORANGE HABANERO HOT SAUCE, PINEAPPLE & ORANGE HABANERO",
+   "foodCategory": "Ketchup, Mustard, BBQ & Cheese Sauce",
+   "ingredients": "CRUSHED PINEAPPLE, ORANGE JUICE, MANGO PUREE, DISTILLED VINEGAR, APPLE SAUCE, LEMON JUICE, SOY SAUCE (WATER, NON-GMO SOYBEANS, WHEAT, SALT), PURE HONEY, HABANERO PEPPERS, ROASTED GARLIC, SPICES AND SALT.",
+   "servingSize": 15.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 200.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "no",
+   "vegan": "no",
+   "kosher": "eligible (unverified)",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 720494,
+   "gtinUpc": "4173500959",
+   "brandOwner": "PRICE CHOPPER",
+   "description": "SHRIMP & ROASTED CORN CHOWDER, SHRIMP & ROASTED CORN",
+   "foodCategory": "Other Soups",
+   "ingredients": "HALF & HALF, SHRIMP STOCK (WATER, SHRIMP BASE [COOKED SHRIMP, SALT, BUTTER (CREAM, NATURAL FLAVOR), POTATO FLOUR, NATURAL FLAVOR, PAPRIKA]), POTATOES, CORN & ROASTED CORN, ONIONS, SHRIMP, WATER, RED BELL PEPPERS, CONTAINS 2% OR LESS OF: SUGAR, BUTTER (CREAM, SALT), MODIFIED CORN STARCH, NONFAT DRY MILK, WHEAT FLOUR, SOYBEAN OIL, SALT, ROAST FLAVOR (SUNFLOWER OIL, NATURAL FLAVOR, SOY LECITHIN), GARLIC, TOMATO CONCENTRATE, NISIN PREPARATION AND SPICES.",
+   "servingSize": 245.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 343.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 2.45
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: saturated fat, sodium",
+   "gluten": "no",
+   "vegan": "no",
+   "kosher": "no",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 419757,
+   "gtinUpc": "053136892810",
+   "brandOwner": "THE PEANUT SHOP OF WILLIAMSBURG",
+   "description": "THE PEANUT SHOP OF WILLIAMSBURG, VIRGINIA PEANUTS WITH CHOCOLATE COVERED CRANBERRIES",
+   "foodCategory": "Popcorn, Peanuts, Seeds & Related Snacks",
+   "ingredients": "EXTRA LARGE VIRGINIA PEANUTS, PEANUT OIL, SEA SALT, DARK CHOCOLATE CRANBERRY COATING (SUGAR, COCOA MASS [PROCESSED WITH ALKALI], COCOA BUTTER, BUTTER OIL, SOY LECITHIN, PURE VANILLA), DRIED CRANBERRIES, SUGAR, PASTEL COATING (SUGAR, PALM KERNEL AND PALM OILS, WHEY, NONFAT MILK, SOY LECITHIN, PURE VANILLA), CRANBERRY JUICE CONCENTRATE, ARTIFICIAL COLORS (RED 40 LAKE, YELLOW 6 LAKE), CITRIC ACID, NATURAL AND ARTIFICIAL FLAVOR, CORN SYRUP, TAPIOCA DEXTRIN, CONFECTIONER'S GLAZE.",
+   "servingSize": 28.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 179.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 12.5
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "no High (missing: added sugars)",
+   "gluten": "check",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1942612,
+   "gtinUpc": "842826001812",
+   "brandOwner": "DTE Trading Inc. ",
+   "description": "CHICKEN BROTH",
+   "foodCategory": "Canned Soup",
+   "ingredients": "WATER, SALT, CHICKEN BROTH, SUGAR, CORN STARCH, YEAST EXTRACT, HYDROLYZED CORN PROTEIN, MALTODEXTRIN, NATURAL FLAVOR, CARROT POWDER, CELERY POWDER, ONION POWDER, PALM OIL*.",
+   "servingSize": 240.0,
+   "servingSizeUnit": "ml",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 350.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: sodium",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 403150,
+   "gtinUpc": "4902110318975",
+   "brandOwner": "PAXS",
+   "description": "LIQUID PASTA SAUCE",
+   "foodCategory": "Prepared Pasta & Pizza Sauces",
+   "ingredients": "SOYBEAN OIL, OLIVE OIL, BASIL, SALT, CHEESE POWDER, SUGAR, REDUCED CORN SYRUP, GARLIC, SPICES, PINE NUTS PASTE, SOY PROTEIN, MONOSODIUM GLUTAMATE, MODIFIED STARCH, VITAMIN C.",
+   "servingSize": 23.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 2310.0
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: sodium",
+   "gluten": "eligible (unverified)",
+   "vegan": "no",
+   "kosher": "eligible (unverified)",
+   "halal": "check"
+  }
+ },
+ {
+  "record": {
+   "fdcId": 1851724,
+   "gtinUpc": "073202893534",
+   "brandOwner": "Ajinomoto Foods North America, Inc.",
+   "description": "MEXTREMES STEAK COATED CORN TAQUITOS, CHIPOTLE BBQ",
+   "foodCategory": "Frozen Appetizers & Hors D'oeuvres",
+   "ingredients": "STEAK TAQUITO: GROUND CORN MASA FLOUR (WITH TRACE OF LIME), WATER, BEEF STEAK, GREEN CHILE PEPPERS (GREEN CHILE PEPPERS, CITRIC ACID), ONIONS, CONTAINS LESS THAN 2% OF: JALAPENO PEPPERS (JALAPENOS, VINEGAR, SALT), TOMATO PASTE, SEASONING (SALT, SPICES, GARLIC POWDER, NATURAL BEEF FLAVOR), ALPHA CELLULOSE, CALCIUM CARBONATE, WHEAT FLOUR, TEXTURED VEGETABLE PROTEIN (SOY FLOUR, CARAMEL COLOR), MODIFIED FOOD STARCH, SALT, CARAMEL COLOR. COATED WITH: SUGAR, SALT, MALTODEXTRIN, DEXTROSE BROWN SUGAR, SPICES, PAPRIKA, SODIUM DIACETATE, ONION POWDER, INACTIVE DRIED YEAST, MALTED BARLEY FLOUR, GARLIC POWDER, CORN STARCH, TOMATO POWDER, AUTOLYZED YEAST EXTRACT, CITRIC ACID, NATURAL FLAVORS, DISODIUM INOSINATE, DISODIUM GUANYLATE, EXTRACTIVES OF PAPRIKA, PREFRIED IN VEGETABLE OIL.",
+   "servingSize": 85.0,
+   "servingSizeUnit": "g",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1093,
+      "name": "Sodium, Na"
+     },
+     "amount": 729.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "name": "Fatty acids, total saturated"
+     },
+     "amount": 2.35
+    }
+   ]
+  },
+  "expected": {
+   "upf_as_written": "UPF",
+   "upf_with_carveouts": "UPF",
+   "upf_all_carveouts": "UPF",
+   "fop": "High: sodium",
+   "gluten": "no",
+   "vegan": "no",
+   "kosher": "check",
+   "halal": "check"
+  }
+ }
+]

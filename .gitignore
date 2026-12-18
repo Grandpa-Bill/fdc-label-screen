@@ -1,0 +1,12 @@
+# keys and local state - never commit
+.fdc_key
+*.key
+.env
+.fdc_upf_cache.db
+.fdc_upf_aliases.json
+# outputs
+*.xlsx
+!examples/*.xlsx
+__pycache__/
+*.pyc
+.pytest_cache/
