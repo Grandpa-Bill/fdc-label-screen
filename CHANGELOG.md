@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 - 2026-12-17
+- `map`: reads any development list (.xls, .xlsx, .csv; any column names). Finds the right sheet and header row,
+  proposes a column mapping with confidence and examples, converts g/mg and per-serving/per-100 g, ignores
+  "total sugars", and fills the template. Corrections with `--set`.
+- `local --match-fdc --owner`: finds each development product's previous version in FDC (UPC, or name +
+  ingredient + category similarity within the company's brand-owner spellings). Close calls marked CONFIRM;
+  settle with `--prev`.
+- New report sheets: **Matches** (top 3 candidates with reasons) and **Reformulation changes** (ingredients
+  added/removed/moved; UPF triggers; every screen before vs after).
+
 ## 1.1.0 - 2026-12-17
 - Products in development: `template` writes an Excel template (instructions, all 351 FDC categories);
   `local` converts an Excel/CSV development list to FDC Branded Foods records and runs every screen locally.

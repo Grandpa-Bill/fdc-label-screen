@@ -52,12 +52,26 @@ product: UPF as written, UPF with carve-outs, what triggered it, exclusions, and
 
 ## 2b. Products in development (not in FDC)
 
-- `python3 scripts/fdc_upf.py template dev_skus.xlsx` writes the template (Excel; CSV also accepted).
-- `python3 scripts/fdc_upf.py local dev_skus.xlsx --out dev_screen.xlsx [--fdc-json dev_fdc.json]`
-  converts each row to an FDC Branded Foods record and runs every screen. No API call; nothing uploaded.
-- Nutrients may be per serving (converted to per 100 g using serving size) or per 100 g.
-- Report the converter's "check:" lines first (missing ingredients, bad units, duplicates, impossible values).
-- Good use: current product and reformulated version side by side, to show the change in UPF status.
+Most development SKUs are reformulations of products already in FDC. Work through it in this order:
+
+1. **Map their list.** `python3 scripts/fdc_upf.py map "their list.xls" --out dev_skus.xlsx`
+   Reads .xls/.xlsx/.csv with any column names; finds the sheet and header row; proposes a mapping with
+   confidence and an example per column; converts g/mg and per-serving/per-100 g; ignores "total sugars".
+   ★ **Stop and show the mapping table.** Ask the person to confirm. Fix with `--set "Their header=field"`
+   (or `--set "Header="` to ignore a column). Fields: sku_id, product_name, brand_owner, brand_name,
+   food_category, ingredients, serving_size, serving_unit, nutrient_basis, sodium_mg, added_sugars_g,
+   saturated_fat_g, upc, status. Required: sku_id, product_name, ingredients.
+2. **Make sure the company's brand-owner spellings are saved** (section 1: alias search, the person filters).
+3. **Screen and match.** `python3 scripts/fdc_upf.py local dev_skus.xlsx --match-fdc --owner "Company" --out dev_screen.xlsx`
+   Report the converter's "check:" lines first.
+   ★ **Stop on any match marked CONFIRM** (a "possible" match, or a runner-up within 0.05). Show the top
+   candidates from the Matches sheet and ask which is the previous version, or whether it's new. Rerun with
+   `--prev "SKU=fdcId"` or `--prev "SKU=new"`.
+4. **Report the Reformulation changes sheet**: per product, UPF before → after, triggers removed/added,
+   ingredients removed/added/moved, FOP and certification changes. Lead with products that move from UPF to
+   not UPF, then those that drop a trigger but stay UPF (say which trigger still holds them).
+- The development list stays on the computer. With --match-fdc only the company's published SKUs are fetched.
+- No list yet? `template dev_skus.xlsx` writes a blank template.
 
 ## 3. How the rules are applied
 

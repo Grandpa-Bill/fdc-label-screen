@@ -126,6 +126,49 @@ def test_template_example_row_skipped(tmp_path=None):
     assert recs == [] and any("example row skipped" in p for p in probs)
 
 
+def test_mapper_messy_xlsx(tmp_path=None):
+    import tempfile, mapper as M, dev_skus as D
+    from openpyxl import Workbook
+    d = tmp_path or tempfile.mkdtemp(); path = os.path.join(str(d), "pipeline.xlsx")
+    wb = Workbook(); wb.active.title = "Notes"; wb.active.append(["see next tab"])
+    ws = wb.create_sheet("R&D Pipeline")
+    ws.append(["ACME - R&D PIPELINE"]); ws.append(["confidential"]); ws.append([])
+    ws.append(["Item #", "Description", "Ingredient Statement", "Serving Size (g)", "Sodium (g)",
+               "Total Sugars (g)", "Added Sugar (g)", "Sat Fat (g)", "Cost/kg"])
+    ws.append(["RD-1", "BBQ Sauce", "TOMATO PASTE, VINEGAR, SALT", 35, 0.62, 6, 5, 0, 3.1])
+    wb.save(path)
+    p = M.propose_mapping(path)
+    assert p["sheet"] == "R&D Pipeline" and p["header_row"] == 4
+    m = p["mapping"]
+    assert m["Item #"] == "sku_id" and m["Description"] == "product_name" and m["Ingredient Statement"] == "ingredients"
+    assert m["Sodium (g)"] == "sodium_mg" and p["scale"]["sodium_mg"] == 1000.0
+    assert "Total Sugars (g)" not in m and m["Added Sugar (g)"] == "added_sugars_g"
+    out = os.path.join(str(d), "filled.xlsx"); M.apply_mapping(path, p, out)
+    recs, probs = D.read_dev_list(out)
+    na = {n["nutrientId"]: n["value"] for n in recs[0]["foodNutrients"]}
+    assert abs(na[1093] - 620 * 100 / 35) < 0.01                   # 0.62 g/serving -> mg -> per 100 g
+
+
+def test_reformulation_matching():
+    import reformulation as R
+    old = {"fdcId": 1, "description": "BARBECUE SAUCE, MESQUITE SMOKE", "foodCategory": "BBQ",
+           "ingredients": "HIGH FRUCTOSE CORN SYRUP, VINEGAR, WATER, TOMATO PASTE, MODIFIED FOOD STARCH*, SALT, POTASSIUM SORBATE (TO PRESERVE FRESHNESS)",
+           "gtinUpc": "021000679379"}
+    other = {"fdcId": 2, "description": "MAYONNAISE", "foodCategory": "Mayo", "ingredients": "SOYBEAN OIL, EGGS, VINEGAR", "gtinUpc": "1"}
+    dev = {"fdcId": "DEV:P1", "description": "MESQUITE SMOKE BBQ SAUCE - CLEAN LABEL", "foodCategory": "BBQ",
+           "ingredients": "TOMATO PASTE, VINEGAR, WATER, MOLASSES, SALT", "gtinUpc": ""}
+    top = R.find_previous(dev, [old, other])
+    assert top[0]["record"]["fdcId"] == 1 and top[0]["band"] in ("likely", "possible")
+    assert R.score(dict(dev, gtinUpc="21000679379"), old)[0] == 1.0          # UPC match ignores leading zeros
+    added, removed, moved = R.ingredient_changes(old["ingredients"], dev["ingredients"])
+    assert "MOLASSES" in added and "MODIFIED FOOD STARCH" in removed and "POTASSIUM SORBATE" in removed
+    assert any(x.startswith("TOMATO PASTE") for x in moved)
+    rows = F.rows_for([old, dev])
+    ch = R.change_rows(rows[1], rows[0], dev, old, top[0])
+    kinds = {c["change"] for c in ch}
+    assert "UPF triggers removed" in kinds and "Ingredients removed" in kinds
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

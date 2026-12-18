@@ -74,16 +74,24 @@ A company with a few thousand products takes a minute or two.
 
 ## Step 6b. Products still in development (optional)
 
-Products not on the market yet aren't in FoodData Central. Screen them from your own list instead.
-Nothing leaves your computer.
+Products not on the market yet aren't in FoodData Central. Use your existing R&D list (Excel or CSV) as it is.
+Your list never leaves your computer.
+
+**a. Let the tool read your list** (copy your file into the `fdc-label-screen-main` folder first):
 ```
-py scripts/fdc_upf.py template dev_skus.xlsx
+py scripts/fdc_upf.py map "your list.xlsx" --out dev_skus.xlsx
 ```
-Open `dev_skus.xlsx`, delete the example row, fill in one row per product (the "How to fill in" sheet explains
-each column), save, then:
+It shows which of your columns it matched to which field, with an example from each. If one is wrong, rerun with
+a correction, e.g. `--set "Item #=sku_id"`. Open `dev_skus.xlsx` to check it.
+
+**b. Screen it, and find each product's current version on shelf:**
 ```
-py scripts/fdc_upf.py local dev_skus.xlsx --out dev_screen.xlsx
+py scripts/fdc_upf.py local dev_skus.xlsx --match-fdc --owner "MyCo" --out dev_screen.xlsx
 ```
+(`MyCo` is the short name you saved with the `alias` command in Step 6.) Open the **Reformulation changes** sheet to
+see what each new formulation changes, e.g. "UPF triggers removed: chemical preservative".
+If a match says **CONFIRM**, check the **Matches** sheet and tell the tool which is right:
+`--prev "P-102=1592622"` (the FDC number), or `--prev "P-104=new"` if it is a new product.
 
 ## Step 7. Read the report
 

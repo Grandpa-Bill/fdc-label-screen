@@ -68,24 +68,29 @@ python3 scripts/fdc_upf.py text "WATER, SUGAR, XANTHAN GUM, RED 40"
 
 ### Products still in development
 
-Products not yet on the market aren't in FoodData Central. Screen them from your own list. It runs on your
-computer with no internet call, so unreleased formulations stay private.
+Products not yet on the market aren't in FoodData Central. Most are reformulations of something that is, so the
+tool can find the version already on shelf and show what your new formulation changes.
 
 ```bash
-# 1. Get the template (Excel, with instructions and all 351 FDC food categories as a dropdown)
-python3 scripts/fdc_upf.py template dev_skus.xlsx
+# 1. Read YOUR list as it is (.xls, .xlsx or .csv, any column names). The tool finds the header row and the right
+#    sheet, proposes which column is which (with examples and confidence), and fills in its template.
+python3 scripts/fdc_upf.py map "R&D pipeline.xls" --out dev_skus.xlsx
+#    Fix any column it got wrong and rerun:  --set "Item #=sku_id"   or ignore one:  --set "Notes="
 
-# 2. Fill in one row per product: name, ingredient statement, and (for FOP) serving size and nutrients,
-#    per serving as on the Nutrition Facts panel, or per 100 g
-
-# 3. Convert to FoodData Central records and run every screen
-python3 scripts/fdc_upf.py local dev_skus.xlsx --out dev_screen.xlsx --fdc-json dev_skus_fdc.json
+# 2. Screen the list and find each product's previous version in FDC
+python3 scripts/fdc_upf.py local dev_skus.xlsx --match-fdc --owner "MyCo" --out dev_screen.xlsx
+#    Matches marked CONFIRM are close calls. Settle them and rerun:  --prev "P-102=1592622"  or  --prev "P-104=new"
 ```
 
-CSV works too, and common column names ("SKU", "Sodium (mg)", "Added sugars (g)") are recognized. The converter
-flags missing ingredients, unknown units, duplicate SKUs and impossible nutrient values before screening.
-`--fdc-json` saves the list in FDC's Branded Foods layout; `local` reads that file back, or any FDC extract.
-Compare a current product with its reformulated version side by side to show the effect on UPF status.
+What you get, besides the usual screens:
+- **Matches** sheet: the top three FDC candidates for each development product, with a score and the reason
+  (same UPC; or product-name, ingredient and category similarity within your company's brand-owner spellings).
+- **Reformulation changes** sheet: for each matched pair, ingredients added, removed and moved on the label, UPF
+  triggers removed or added, and every screen before vs after (UPF, FOP, gluten-free, vegan, kosher, halal).
+
+Your development list never leaves your computer. With `--match-fdc`, FDC is queried only for your company's
+already-published products. The mapper catches grams vs mg, per-serving vs per-100 g columns, and "total sugars"
+mistaken for "added sugars". Start from a blank template instead with `template dev_skus.xlsx`.
 
 The Excel report has a **Summary** sheet (counts, top UPF triggers, definition version, pull date) and a
 **SKUs** sheet with one row per product. See [`examples/example_output.csv`](examples/example_output.csv).

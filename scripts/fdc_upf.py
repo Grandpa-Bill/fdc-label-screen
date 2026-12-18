@@ -22,8 +22,12 @@ Commands
 
 Products in development (not in FDC yet) - runs locally, nothing is uploaded:
   template dev_skus.xlsx              write an Excel template to fill in
+  map      their_list.xls --out dev_skus.xlsx [--set "Their header=field"]
+                                      read any .xls/.xlsx/.csv list, propose a column mapping, fill the template
   local    dev_skus.xlsx --out dev_screen.xlsx [--fdc-json dev_fdc.json]
                                       convert the list to FDC records and run every screen on it
+           add --match-fdc --owner "Saved company"   find each product's previous version in FDC
+                                      (most development SKUs are reformulations) and report what changed
 
 Options  --out FILE.xlsx   --key KEY (or env FDC_API_KEY, or ~/.fdc_key)   --max-pages N
 Free API key: https://fdc.nal.usda.gov/api-key-signup.html  (DEMO_KEY works for a few calls only)
@@ -36,6 +40,8 @@ import argparse, json, os, re, sqlite3, sys, time, urllib.parse, urllib.request,
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import label_screens as LS
 import dev_skus as DEV
+import mapper as MAP
+import reformulation as REF
 
 API = "https://api.nal.usda.gov/fdc/v1/foods/search"
 CACHE = os.path.expanduser("~/.fdc_upf_cache.db")
@@ -80,7 +86,7 @@ RULES = [
 ]
 RULES = [(t, k, re.compile(p)) for t, k, p in RULES]
 
-TOOL = "FDC Label Screen v1.1.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
+TOOL = "FDC Label Screen v1.2.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
 CONTACT = "Reformulation and ingredient sales: Crush Dynamics, inquiries@crushdynamics.com, 877-652-7874, https://crushdynamics.com/contact/"
 DEF_VERSION = "HHS-USDA-UPF-proposed-2026-12-02"
 DEF_SOURCE = "HHS/USDA Proposed Research Definition of Ultra-Processed Food, released Dec 2 2026, docket FDA-2025-N-1793"
@@ -299,7 +305,7 @@ def pull_upc(fdc, upc):
 
 
 # ---------------------------------------------------------------- output
-COLS = ["fdcId", "devStatus", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
+COLS = ["fdcId", "devStatus", "previous_fdcId", "match", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
         "upf_as_written", "upf_with_carveouts", "upf_all_carveouts", "carve_category", "test_a", "test_b", "carve_only", "excluded",
         "reformulation_candidate", "fop", "fop_detail", "gluten", "gluten_note", "vegan", "vegan_note",
         "kosher", "kosher_note", "halal", "halal_note", "servingSize", "servingSizeUnit", "n_ingredients", "ingredients"]
@@ -348,7 +354,7 @@ def summary(rows):
     return s, trig
 
 
-def write_xlsx(path, rows, meta):
+def write_xlsx(path, rows, meta, extra=None):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment
     from openpyxl.utils import get_column_letter
@@ -368,25 +374,36 @@ def write_xlsx(path, rows, meta):
     for i, c in enumerate(COLS, 1):
         sk.column_dimensions[get_column_letter(i)].width = {"ingredients": 80, "description": 40, "test_b": 45}.get(c, 18)
     sk.freeze_panes = "A2"; sk.auto_filter.ref = sk.dimensions
+    for name, (cols, data) in (extra or {}).items():
+        x = wb.create_sheet(name); x.append(cols)
+        for c in x[1]: c.font = hdr; c.fill = fill
+        for d in data: x.append([d.get(c, "") for c in cols])
+        for i, c in enumerate(cols, 1):
+            x.column_dimensions[get_column_letter(i)].width = 50 if c in ("before", "after", "why", "previous_product", "dev_product") else 20
+        x.freeze_panes = "A2"
     nt = wb.create_sheet("Read me")
     for line in __doc__.strip().splitlines(): nt.append([line])
     nt.column_dimensions["A"].width = 120
     wb.save(path)
 
 
-def report(rows, meta, out):
+def report(rows, meta, out, extra=None):
     s, trig = summary(rows)
     for k, v in s.items(): print(f"{k:<80} {v:>7}")
     print("Top triggers:", ", ".join(f"{k} ({v})" for k, v in trig.most_common(6)))
     if out:
-        write_xlsx(out, rows, meta); print("wrote", out)
+        write_xlsx(out, rows, meta, extra); print("wrote", out)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["owners", "alias", "brand", "upc", "text", "template", "local"])
+    ap.add_argument("cmd", choices=["owners", "alias", "brand", "upc", "text", "template", "map", "local"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--sheet", help="map: sheet name (default: the sheet that looks most like a product list)")
+    ap.add_argument("--set", action="append", default=[], help='map: correct a column, e.g. --set "Item #=sku_id" or --set "Notes="')
+    ap.add_argument("--prev", action="append", default=[], help='local: force a match, e.g. --prev "P-102=1592622" or "P-104=new"')
+    ap.add_argument("--match-fdc", action="store_true", help="local: find each product's previous version in FDC")
     ap.add_argument("--fdc-json", help="local: also save the converted list in FDC Branded Foods JSON layout")
     ap.add_argument("--owner", action="append", default=[], help="extra brand-owner spelling to include")
     ap.add_argument("--out"); ap.add_argument("--key"); ap.add_argument("--max-pages", type=int, default=60)
@@ -400,10 +417,27 @@ def main():
     if not a.args: sys.exit("missing argument")
     if a.cmd == "template":
         DEV.write_template(a.args[0]); print("wrote", a.args[0], "- fill in the 'Development SKUs' sheet"); return
+    if a.cmd == "map":
+        prop = MAP.propose_mapping(a.args[0], a.sheet)
+        over = dict(x.split("=", 1) for x in a.set)
+        m = dict(prop["mapping"]); m.update({k: v for k, v in over.items() if v}); [m.pop(k, None) for k, v in over.items() if not v]
+        print(f"Sheet '{prop['sheet']}', headers on row {prop['header_row']}, {prop['rows']} product rows.")
+        print(f"{'Their column':<30} {'-> template field':<20} {'confidence':<10} example")
+        for h, f in m.items():
+            c = "set by you" if h in over else f"{prop['confidence'].get(h, 0):.2f}"
+            print(f"{h[:30]:<30} -> {f:<17} {c:<10} {(prop['samples'].get(h) or [''])[0][:50]}")
+        if prop["unmapped"]: print("Not used:", ", ".join(h for h in prop["unmapped"] if h not in m))
+        for n in prop["notes"]: print("note:", n)
+        missing = [f for f in ("sku_id", "product_name", "ingredients") if f not in m.values()]
+        if missing: print("MISSING required:", ", ".join(missing), '- add with --set "Their header=field"')
+        if a.out:
+            n = MAP.apply_mapping(a.args[0], prop, a.out, over); print(f"wrote {a.out} ({n} products) - review it, then run: local {a.out}")
+        return
     if a.cmd == "local":
         recs, probs = DEV.read_dev_list(a.args[0])
         for p_ in probs: print("  check:", p_)
-        print(f"  {len(recs)} development SKUs read from {a.args[0]} (screened locally; no API call)")
+        print(f"  {len(recs)} development SKUs read from {a.args[0]} (your list stays on this computer"
+              + ("; FDC is only queried for the company's published SKUs)" if a.match_fdc else "; no API call)"))
         if a.fdc_json:
             json.dump(DEV.to_fdc_json(recs), open(a.fdc_json, "w"), indent=1); print("wrote", a.fdc_json)
         stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -412,7 +446,54 @@ def main():
                 "Input problems": len(probs),
                 "Not checked": "'healthy' exclusion (21 CFR 101.65); whole-food exclusion needs judgement",
                 "Status": "Screening aid only. Not a legal determination."}
-        report(rows_for(recs), meta, a.out); return
+        rows = rows_for(recs)
+        extra = None
+        if a.match_fdc:
+            owners_ = resolve(a.owner or sorted({r["brandOwner"] for r in recs if r["brandOwner"] not in ("", "Development")}))
+            if not owners_: sys.exit('--match-fdc needs --owner "Company" (a saved alias or exact FDC brand-owner spelling)')
+            fdc = FDC(get_key(a.key)); cands = []
+            for o in owners_:
+                got = pull_owner(fdc, o, a.max_pages); print(f"  {len(got):>6} FDC SKUs to compare  {o}"); cands += got
+            cand_rows = {r["fdcId"]: r for r in rows_for(cands)}
+            changes, matches = [], []
+            for rec, row in zip(recs, rows):
+                if not rec.get("ingredients") and not rec.get("description"): continue
+                top = REF.find_previous(rec, cands)
+                forced = {k.strip().removeprefix("DEV:"): v.strip() for k, v in (x.split("=", 1) for x in a.prev)}
+                sku = str(rec["fdcId"]).removeprefix("DEV:")
+                if sku in forced:
+                    if forced[sku].lower() == "new":
+                        top = [dict(t, band="new product", confirm=False) for t in top] or []
+                    else:
+                        pick = [c for c in cands if str(c.get("fdcId")) == forced[sku]]
+                        if pick:
+                            top = [{"score": 1.0, "band": "set by you", "why": "chosen by you", "record": pick[0], "confirm": False}] + \
+                                  [t for t in top if str(t["record"].get("fdcId")) != forced[sku]][:2]
+                for i, mt in enumerate(top, 1):
+                    c = mt["record"]
+                    matches.append({"dev_sku": row["fdcId"], "dev_product": row["description"], "rank": i,
+                                    "previous_fdcId": c.get("fdcId"), "previous_product": (c.get("description") or "").strip(),
+                                    "gtinUpc": c.get("gtinUpc", ""), "published": c.get("publishedDate", ""),
+                                    "score": mt["score"], "band": mt["band"] + (" - CONFIRM" if mt.get("confirm") else ""),
+                                    "why": mt["why"]})
+                best = top[0] if top else None
+                if best and best["band"] != "new product":
+                    row.update({"previous_fdcId": best["record"].get("fdcId"),
+                                "match": f"{best['band']} {best['score']:.2f}" + (" - CONFIRM" if best["confirm"] else "")})
+                    changes += REF.change_rows(row, cand_rows[best["record"].get("fdcId")], rec, best["record"], best)
+                else:
+                    row.update({"previous_fdcId": "", "match": "new product (no close match)"})
+            n_ref = sum(1 for r in rows if r.get("previous_fdcId"))
+            n_conf = sum(1 for r in rows if "CONFIRM" in (r.get("match") or ""))
+            print(f"  previous version found for {n_ref} of {len(rows)} development SKUs; {n_conf} need confirming ('Matches' sheet)")
+            for r in rows:
+                if "CONFIRM" in (r.get("match") or ""): print(f"    confirm: {r['fdcId']} {r['description'][:45]} -> FDC {r['previous_fdcId']}")
+            meta["Matched against"] = " | ".join(owners_)
+            extra = {"Reformulation changes": (["dev_sku", "dev_product", "previous_fdcId", "previous_product", "previous_published",
+                                                "match", "change", "before", "after"], changes),
+                     "Matches": (["dev_sku", "dev_product", "rank", "previous_fdcId", "previous_product", "gtinUpc",
+                                  "published", "score", "band", "why"], matches)}
+        report(rows, meta, a.out, extra); return
     if a.cmd == "text":
         print(json.dumps(classify(" ".join(a.args)), indent=1)); return
     fdc = FDC(get_key(a.key))
