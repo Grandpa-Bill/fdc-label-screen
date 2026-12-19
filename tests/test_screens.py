@@ -293,7 +293,7 @@ def test_local_database_first():
 
 
 def test_packed_copy_and_name_search():
-    import sqlite3, tempfile, contextlib, io, local_db as L
+    import collections, sqlite3, tempfile, contextlib, io, local_db as L
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools")); import pack_db
     d = tempfile.mkdtemp(); src = _fake_fdc(d); c = sqlite3.connect(src)
     for col in ("discontinued_date", "market_country"): c.execute(f"alter table branded_food add column {col} text")
@@ -304,6 +304,7 @@ def test_packed_copy_and_name_search():
     c.execute("insert into foods values(17,'SOLD ITEM',null)"); c.execute("insert into branded_food values(17,'ACME FOODS','SOLD','171717171717','RICE',1,'g',null,null,null)")
     c.execute("create table product_names(fdc_id integer primary key, brand text, brand_basis text, name text)"); c.execute("insert into product_names values(10,'Zippy-O',\"owner's spelling\",'Caf\u00e9 Bites')")
     c.execute("create table company_brands(brand_owner text, brand_name text, company text)"); c.execute("insert into company_brands values('ACME FOODS','SOLD','Buyer')")
+    c.execute("insert into company_brands values('Shopmart Cleaning','MOP','Mop Buyer')")      # a buyer with no label records of its own
     c.execute("insert into company_names values('Buyer Inc','Buyer','confirmed')"); c.commit(); c.close(); pack, out = os.path.join(d, "x.pack"), os.path.join(d, "x.db")
     with contextlib.redirect_stdout(io.StringIO()): pack_db.pack(src, pack)
     L.unpack(pack, out); a, b = L.LocalDB(src), L.LocalDB(out)
@@ -312,6 +313,10 @@ def test_packed_copy_and_name_search():
     f = b.find("zippy-o"); assert [x for x, _ in f["brands"]] == ["Zippy-O"] and [x[0] for x in f["family"]] == ["Big Snack's Zippy O", "Parent's Zippy-O"] and "ZIPPY O TOYS" in f["similar"][0][0], f
     f = b.find("acme"); assert ("ACME FOODS", "same name", 1) in f["owners"] and f["similar"][0] == ("SOLD (now owned by Buyer)", 1), f
     assert [x["fdcId"] for x in b.by_company("ACME FOODS", f["company"])] == [2] and b.find("Buyer")["family"] == [("SOLD", "ACME FOODS", 1)]
+    f = b.find("mop buyer"); assert f["company"] == "Mop Buyer" and not f["owners"] and f["family"] == [("MOP", "Shopmart Cleaning", 1)], f
+    look = F.Lookup.__new__(F.Lookup); look.local, look.used, look.suggested, look.left_out = b, collections.Counter(), [], []
+    with contextlib.redirect_stdout(io.StringIO()): got, _ = look.names(["Mop Buyer"], 1)
+    assert [x["brandName"] for x in got] == ["MOP"], got
     f = b.find("Shopmart"); assert [x[0] for x in f["owners"]] == ["Shopmart Stores, Inc."] and f["similar"] == [("Shopmart Cleaning", 1)], f
     assert b.find("Nobody")["loose"] and not b.find("Nowhere")["brands"]
     raw = bytearray(open(pack, "rb").read()); raw[-5] ^= 1

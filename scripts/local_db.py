@@ -126,7 +126,10 @@ class LocalDB:
         company, hits = self.company(name)
         rest = {o: r for o in self.owner_counts() if (r := _after(w, _words(o))) is not None}
         big = lambda d: sorted(d, key=lambda x: (-x[-1], x[0]))
-        if hits and hits[0][1] != "automatic":
+        # a buyer may have no label records of its own, only brands it bought (Our Home: Pop Secret)
+        buyer = next((c for c in sorted(set(self.moved.values())) if _plain(c) == _plain(name)), None)
+        company = company or buyer
+        if buyer or (hits and hits[0][1] != "automatic"):
             self.brand_counts(); out["company"] = company; gone, sold = collections.Counter(), collections.Counter()
             for (b, o), n in self._pairs.items():
                 now = self.moved.get((o, b))

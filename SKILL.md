@@ -1,6 +1,6 @@
 ---
 name: fdc-label-screen
-description: Screen branded US foods from a built-in copy of USDA FoodData Central (live USDA lookup for anything missing) for the proposed HHS/USDA ultra-processed food (UPF) definition, the proposed FDA front-of-package Nutrition Info box (High/Med/Low), and gluten-free, vegan, kosher and halal eligibility. Use when asked which of a company's or brand's SKUs are UPF, would carry a High FOP rating, or could qualify as gluten-free, vegan, kosher or halal (e.g. "find all the Kraft SKUs that are UPF"), to check a UPC or ingredient list, to find brand-owner aliases in FDC, or to size reformulation targets.
+description: Screen branded US foods from a built-in copy of USDA FoodData Central (Dec 17 FDC drop; live USDA lookup for anything missing) for the proposed HHS/USDA ultra-processed food (UPF) definition, the proposed FDA front-of-package Nutrition Info box (High/Med/Low), and gluten-free, vegan, kosher and halal eligibility. Use when asked which of a company's or brand's SKUs are UPF, would carry a High FOP rating, or could qualify as gluten-free, vegan, kosher or halal (e.g. "find all the Kraft SKUs that are UPF"), to check a UPC or ingredient list, to find brand-owner aliases in FDC, or to size reformulation targets.
 ---
 
 # FDC label screen
@@ -11,7 +11,7 @@ Script: `scripts/fdc_upf.py`. Python 3 + `openpyxl`. No FDC download needed.
 
 ## 0. Where products come from
 
-- **Built-in copy first.** `data/fdc_branded.pack` holds all 434,001 branded foods in USDA's October 29, 2026 release: no key, no
+- **Built-in copy first.** `data/fdc_branded.pack` holds all 434,125 branded foods in USDA's data as of its December 17, 2026 update: no key, no
   limits, exact counts. The first lookup sets it up in `~/.fdc` (about 15 seconds, 305 MB). Anything missing is looked up live.
   The file holds product data only, no code: compressed text columns made by `tools/pack_db.py` in the GitHub repository, read by
   `scripts/local_db.py` and checked against a SHA-256 checksum before use.

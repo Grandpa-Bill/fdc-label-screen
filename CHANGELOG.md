@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 - 2026-12-19
+- Built-in product data now covers USDA's December 17, 2026 update (Dec 17 FDC drop): 434,125 products.
+- Every company spelling that had been assumed is now checked against a published source. Corrected owners: Planters (Hormel), Justin's (its own company),
+  Kashi (Ferrero), and the Eggo, MorningStar Farms, Pringles and RXBAR label records (Mars). Brands since sold moved to their current owners.
+- A company that bought brands but has no label records of its own can be looked up by name: Our Home, Flagstone Foods.
+
 ## 1.4.0 - 2026-12-18
 - Ships with a packed copy of all 434,001 branded foods in USDA's October 29, 2026 release (20 MB). Lookups use it first: no API key,
   no hourly limit, exact counts. Anything missing is looked up live. `--live` skips it.

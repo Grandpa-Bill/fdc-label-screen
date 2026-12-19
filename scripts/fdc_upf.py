@@ -92,7 +92,7 @@ RULES = [
 ]
 RULES = [(t, k, re.compile(p)) for t, k, p in RULES]
 
-TOOL = "FDC Label Screen v1.4.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
+TOOL = "FDC Label Screen v1.4.1 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
 DEF_VERSION = "HHS-USDA-UPF-proposed-2026-12-02"
 DEF_SOURCE = "HHS/USDA Proposed Research Definition of Ultra-Processed Food, released Dec 2 2026, docket FDA-2025-N-1793"
 
@@ -349,7 +349,7 @@ class Lookup:
         def add(got, label): print(f"  {len(got):>6} SKUs  {label}"); foods.extend(got); searched.append(label)
         for n in names:
             hit = self.local.find(n) if self.local and n.lower() not in saved else None
-            if not hit or not (hit["owners"] or hit["brands"]):
+            if not hit or not (hit["owners"] or hit["brands"] or hit["family"]):
                 for o in resolve([n]): add(self.owner(o, max_pages), o)
                 continue
             print(f"  '{n}' is not a saved company. Using these matches; please check them:")
@@ -579,7 +579,7 @@ def main():
         word = " ".join(a.args)
         c = look.local.owners(word) if look.local else None
         hit = look.local.find(word) if look.local else None
-        if c or (hit and (hit["owners"] or hit["brands"])):
+        if c or (hit and (hit["owners"] or hit["brands"] or hit["family"])):
             print(f"Local FDC database, USDA release {look.local.release}: {sum(c.values())} SKUs have '{word}' in the brand owner (exact counts):")
             for o, n in c.most_common(): print(f"  {n:>5}  {o}")
             if hit["owners"]:
