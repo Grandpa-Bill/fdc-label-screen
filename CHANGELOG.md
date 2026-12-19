@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.4.0 - 2026-12-18
+- Ships with a packed copy of all 434,001 branded foods in USDA's October 29, 2026 release (20 MB). Lookups use it first: no API key,
+  no hourly limit, exact counts. Anything missing is looked up live. `--live` skips it.
+- Company and brand names work without a saved alias: `brand "Kraft Heinz"`, `brand "Cheez-It"`. Matches are printed for checking,
+  similar names that were left out are listed, and a saved alias always wins.
+- Company owners checked against company filings (December 2026), including brands since sold: Rockstar is under Celsius, Kitchen Basics under B&G Foods.
+- Reports state the source and USDA release date. New columns: `modifiedDate` (when the label record last changed) and `recordSource`.
+- Readable names beside USDA's own: `displayBrand`, `displayName` and `brandBasis`. 912 common brands were checked against the owner's
+  site, a trademark register or another published source. The rest are tidied automatically and marked as such. USDA's text is unchanged.
+- Live barcode lookups work whether or not the leading zeros are typed; USDA matches them exactly and Excel often drops them.
+- USDA's server sometimes refuses good requests at random (error 400); these are now retried up to eight times.
+- If a live lookup fails, products already found are still reported and the missing ones are listed.
+- You can use your own database instead (`FDC_LOCAL_DB` or `~/.fdc_local_db`). New: `tools/pack_db.py`.
+
+## 1.3.1 - 2026-12-18
+Corrections to the gluten-free, vegan, kosher and halal screens, found by running them on all 431,653 ingredient
+lists in the October 2026 FDC release. UPF and FOP rules are unchanged.
+- Goat milk no longer passes as vegan (the rules saw the "oat milk" inside it). "Gelatine" is recognized.
+- "Lactose-free milk" counts as milk; a "-free" word no longer hides a real ingredient listed after it.
+- Added missed ingredients: common fish and shellfish, cured meats and steak, named cheeses, and wines and spirits.
+- Whey and cheese now give "check" for kosher, because the rennet source isn't stated.
+- Not flagged any more: oyster mushrooms, coconut meat, cacao and seed butters, butter lettuce, root beer, bourbon vanilla,
+  sherry vinegar, and plant-based versions of meat and dairy. Turkey or beef bacon is no longer treated as pork.
+- "Kosher dill" and "kosher salt" are not read as a kosher claim.
+- An ingredient named only in a may-contain or shared-facility warning gives "check", not "no".
+
 ## 1.3.0 - 2026-12-18
 Security and neutrality changes. Screening rules and results are unchanged.
 - Removed the `--key` option, so an API key can't end up in a command line or chat. Use `FDC_API_KEY` or `~/.fdc_key`.

@@ -1,7 +1,7 @@
 # FDC Label Screen: FDA ultra-processed food (UPF) analysis for branded foods
 
 Screen any company's US food products against the **proposed FDA/USDA definition of ultra-processed food**,
-live from USDA FoodData Central. No bulk download, no database to build.
+from a built-in copy of USDA FoodData Central, with live USDA lookup for anything missing.
 
 > *"Which of this company's SKUs would be ultra-processed under the proposed definition, and why?"*
 > One command answers it, with the ingredient that triggered each result.
@@ -46,7 +46,7 @@ product out or show nothing blocks it. They never certify. Each "no" or "check" 
 
 ## Quick start
 
-1. **Get a free FDC API key:** https://fdc.nal.usda.gov/api-key-signup.html
+1. **Optional, for live lookups: get a free FDC API key:** https://fdc.nal.usda.gov/api-key-signup.html
    Save it in `~/.fdc_key`, or set the `FDC_API_KEY` environment variable. Never commit it.
 2. **Install:** `pip install -r requirements.txt` (Python 3.9+)
 3. **Run:**
@@ -65,6 +65,15 @@ python3 scripts/fdc_upf.py brand "Acme" --out acme_screen.xlsx
 python3 scripts/fdc_upf.py upc 0012345678905 --out check.xlsx
 python3 scripts/fdc_upf.py text "WATER, SUGAR, XANTHAN GUM, RED 40"
 ```
+
+### The built-in product data
+
+The skill ships with every branded food in USDA's October 29, 2026 release of [FoodData Central](https://fdc.nal.usda.gov/)
+(434,001 products, 20 MB packed), so most lookups need no API key and no internet. The first lookup unpacks it to `~/.fdc`, which
+takes about 15 seconds and 305 MB. Anything missing is looked up live. Add `--live` for current labels.
+
+To use a newer or different database, put its path in `FDC_LOCAL_DB` or in a one-line file, `~/.fdc_local_db`. The tables it
+needs are listed at the top of [`scripts/local_db.py`](scripts/local_db.py); [`tools/pack_db.py`](tools/pack_db.py) packs one to ship.
 
 ### Products still in development
 

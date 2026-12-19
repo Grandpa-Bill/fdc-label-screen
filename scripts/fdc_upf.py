@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check branded foods against the proposed US "ultra-processed food" (UPF) research definition,
-pulling live from the USDA FoodData Central (FDC) API. No bulk download needed.
+using the built-in copy of USDA FoodData Central (FDC) first, and the live USDA API for the rest.
 
 Definition: HHS/USDA proposed research definition, Dec 2, 2026 (docket FDA-2025-N-1793).
 Exact text and the category questions: references/upf-definition-2026-12-02.md
@@ -29,8 +29,12 @@ Products in development (not in FDC yet) - runs locally, nothing is uploaded:
            add --match-fdc --owner "Saved company"   find each product's previous version in FDC
                                       (most development SKUs are reformulations) and report what changed
 
-Options  --out FILE.xlsx   --max-pages N   --contact "TEXT" (adds a Contact line to the report; off by default)
-API key: read from the FDC_API_KEY environment variable or the file ~/.fdc_key, never from the command line.
+Where products come from: a copy of USDA's branded foods ships with the tool and is set up on first use (no key, no limits).
+Anything not found there is looked up live. --live skips it and gets current labels. FDC_LOCAL_DB or ~/.fdc_local_db can
+name your own database instead. brand "Kraft Heinz" and brand "Cheerios" work without a saved alias; check the matches shown.
+
+Options  --out FILE.xlsx   --live   --max-pages N   --contact "TEXT" (adds a Contact line to the report; off by default)
+API key (live lookups only): read from the FDC_API_KEY environment variable or the file ~/.fdc_key, never from the command line.
 Free API key: https://fdc.nal.usda.gov/api-key-signup.html  (DEMO_KEY works for a few calls only)
 Rate limit: 1,000 requests/hour per key; 200 foods per request. Results are cached in ~/.fdc_upf_cache.db.
 
@@ -40,6 +44,7 @@ owners and may be out of date. The "healthy" exclusion is not evaluated (needs a
 import argparse, json, os, re, sqlite3, sys, time, urllib.parse, urllib.request, datetime, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import label_screens as LS
+import local_db as LDB
 import dev_skus as DEV
 import mapper as MAP
 import reformulation as REF
@@ -87,7 +92,7 @@ RULES = [
 ]
 RULES = [(t, k, re.compile(p)) for t, k, p in RULES]
 
-TOOL = "FDC Label Screen v1.3.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
+TOOL = "FDC Label Screen v1.4.0 (github.com/Grandpa-Bill/fdc-label-screen), developed by Bill Broddy, founder of Crush Dynamics"
 DEF_VERSION = "HHS-USDA-UPF-proposed-2026-12-02"
 DEF_SOURCE = "HHS/USDA Proposed Research Definition of Ultra-Processed Food, released Dec 2 2026, docket FDA-2025-N-1793"
 
@@ -225,7 +230,7 @@ class FDC:
             return json.loads(row[1])
         params = {"api_key": self.key, "dataType": "Branded", "pageSize": size, "pageNumber": page, "query": query}
         url = API + "?" + urllib.parse.urlencode(params)
-        for attempt in range(4):
+        for attempt in range(8):
             try:
                 with urllib.request.urlopen(url, timeout=60) as r:
                     left = r.headers.get("X-RateLimit-Remaining")
@@ -237,8 +242,9 @@ class FDC:
                         sys.exit("DEMO_KEY limit reached (a few calls per hour, shared by everyone on your network).\n"
                                  "Get a free personal key: https://fdc.nal.usda.gov/api-key-signup.html")
                     sys.exit("FDC rate limit reached (1,000 requests/hour per key). Wait an hour; cached pages stay valid.")
-                if attempt == 3: raise
-                time.sleep(2 * (attempt + 1))
+                # USDA's server answers 400 at random to good requests (9 of 20 in a test), so ask again quickly
+                if attempt == 7 or (e.code != 400 and attempt == 3): raise
+                time.sleep(0.5 if e.code == 400 else 2 * (attempt + 1))
         if left is not None and left.isdigit() and int(left) < 20:
             print(f"  note: only {left} API requests left this hour", file=sys.stderr)
         self.db.execute("insert or replace into q values (?,?,?,?)", (query, page, time.time(), body))
@@ -298,13 +304,82 @@ def pull_owner(fdc, owner, max_pages):
 
 
 def pull_upc(fdc, upc):
-    digits = re.sub(r"\D", "", upc)
-    j = fdc.search(f"gtinUpc:{digits}", 1, 50)
-    return [f for f in j.get("foods", []) if re.sub(r"\D", "", f.get("gtinUpc", "")).lstrip("0") == digits.lstrip("0")]
+    forms = LDB.barcode_forms(upc)                             # USDA matches leading zeros exactly, so ask for every form at once
+    if not forms: return []
+    j = fdc.search(f"gtinUpc:({' OR '.join(forms)})", 1, 50)
+    return [f for f in j.get("foods", []) if LDB.digits(f.get("gtinUpc")) == LDB.digits(upc)]
+
+
+NOTE = {"subsidiary": "   <- ownership not verified", "similar name": "   <- similar name, please check"}
+
+
+class Lookup:
+    """Products from the local database first, then live USDA for anything it doesn't have."""
+    def __init__(self, live=False):
+        self.local = None if live else LDB.open_default()
+        self._fdc, self.used, self.problems, self.suggested, self.left_out = None, collections.Counter(), [], [], []
+
+    @property
+    def fdc(self):
+        if self._fdc is None: self._fdc = FDC(get_key())      # only asks for a key when a live lookup is needed
+        return self._fdc
+
+    def _pull(self, what, local, live):
+        got = local() if self.local else []
+        if not got:
+            if self.local: print(f"  {what}: not in the local database, checking USDA live", file=sys.stderr)
+            try: got = [dict(f, recordSource="live USDA") for f in live()]
+            except (SystemExit, OSError) as e:
+                if not self.local: raise
+                self.problems.append(f"{what}: not in the local database, and the live lookup failed ({str(e).splitlines()[0]})")
+                print("  WARNING " + self.problems[-1], file=sys.stderr)
+        self.used.update(f["recordSource"] for f in got)
+        return got
+
+    def owner(self, owner, max_pages):
+        return self._pull(owner, lambda: self.local.by_owner(owner), lambda: pull_owner(self.fdc, owner, max_pages))
+
+    def upc(self, upc):
+        return self._pull(f"UPC {upc}", lambda: self.local.by_upc(upc), lambda: pull_upc(self.fdc, upc))
+
+    def names(self, names, max_pages, owners=()):
+        """All products for company or brand names. A saved alias wins; otherwise the local database's matches are used
+        and printed for checking. `owners` are exact brand-owner spellings. Returns (products, what was searched)."""
+        foods, searched, saved = [], [], {k.lower() for k in load_aliases()}
+        def add(got, label): print(f"  {len(got):>6} SKUs  {label}"); foods.extend(got); searched.append(label)
+        for n in names:
+            hit = self.local.find(n) if self.local and n.lower() not in saved else None
+            if not hit or not (hit["owners"] or hit["brands"]):
+                for o in resolve([n]): add(self.owner(o, max_pages), o)
+                continue
+            print(f"  '{n}' is not a saved company. Using these matches; please check them:")
+            for o, basis, _ in hit["owners"]:
+                got = self.local.by_company(o, hit["company"]); self.used.update(f["recordSource"] for f in got); add(got, o + NOTE.get(basis, ""))
+            for b, _ in hit["brands"]:
+                got = self.local.by_brand(b); self.used.update(f["recordSource"] for f in got)
+                add(got, f"brand name: {b}" + ("   <- contains the name, please check" if hit["loose"] else ""))
+            for b, o, _ in hit["family"]:
+                got = self.local.by_brand(b, o); self.used.update(f["recordSource"] for f in got); add(got, f"brand name: {b} ({o})")
+            if hit["similar"]:
+                left = "; ".join(f"{o} ({k})" for o, k in hit["similar"][:6]) + (f"; and {len(hit['similar']) - 6} more" if len(hit["similar"]) > 6 else "")
+                print(f"  NOT included, similar names: {left}"); self.left_out.append(left)
+            self.suggested.append(hit["company"] or n)
+        for o in resolve(list(owners)): add(self.owner(o, max_pages), o)
+        unique = list({f.get("fdcId"): f for f in foods}.values())
+        self.used = collections.Counter(f["recordSource"] for f in unique)
+        return unique, searched
+
+    def meta(self):
+        names = {"local database": f"Local FDC database, USDA release {self.local.release}" if self.local else "", "live USDA": "USDA FoodData Central API, live (Branded Foods)"}
+        m = {"Pulled from": "; ".join(f"{names[k]}: {n} SKUs" for k, n in self.used.items()) or "nothing found"}
+        if self.suggested: m["Company spellings"] = "Suggested by the local database for " + ", ".join(self.suggested) + "; not confirmed"
+        if self.left_out: m["Similar names not included"] = " | ".join(self.left_out)
+        if self.problems: m["Not found"] = " | ".join(self.problems)
+        return m
 
 
 # ---------------------------------------------------------------- output
-COLS = ["fdcId", "devStatus", "previous_fdcId", "match", "gtinUpc", "brandOwner", "brandName", "description", "foodCategory", "publishedDate",
+COLS = ["fdcId", "devStatus", "previous_fdcId", "match", "gtinUpc", "brandOwner", "brandName", "description", "displayBrand", "displayName", "brandBasis", "foodCategory", "publishedDate", "modifiedDate", "recordSource",
         "upf_as_written", "upf_with_carveouts", "upf_all_carveouts", "carve_category", "test_a", "test_b", "carve_only", "excluded",
         "reformulation_candidate", "fop", "fop_detail", "gluten", "gluten_note", "vegan", "vegan_note",
         "kosher", "kosher_note", "halal", "halal_note", "servingSize", "servingSizeUnit", "n_ingredients", "ingredients"]
@@ -406,6 +481,7 @@ def main():
     ap.add_argument("--fdc-json", help="local: also save the converted list in FDC Branded Foods JSON layout")
     ap.add_argument("--owner", action="append", default=[], help="extra brand-owner spelling to include")
     ap.add_argument("--out"); ap.add_argument("--max-pages", type=int, default=60)
+    ap.add_argument("--live", action="store_true", help="skip the local database and look everything up at USDA")
     ap.add_argument("--contact", help="add a Contact line with this text to the report's Summary sheet (default: none)")
     a = ap.parse_args()
     if a.cmd == "alias":
@@ -450,11 +526,10 @@ def main():
         rows = rows_for(recs)
         extra = None
         if a.match_fdc:
-            owners_ = resolve(a.owner or sorted({r["brandOwner"] for r in recs if r["brandOwner"] not in ("", "Development")}))
-            if not owners_: sys.exit('--match-fdc needs --owner "Company" (a saved alias or exact FDC brand-owner spelling)')
-            fdc = FDC(get_key()); cands = []
-            for o in owners_:
-                got = pull_owner(fdc, o, a.max_pages); print(f"  {len(got):>6} FDC SKUs to compare  {o}"); cands += got
+            look = Lookup(a.live)
+            wanted = a.owner or sorted({r["brandOwner"] for r in recs if r["brandOwner"] not in ("", "Development")})
+            if not wanted: sys.exit('--match-fdc needs --owner "Company" (a saved alias, company, brand or exact FDC brand-owner spelling)')
+            cands, owners_ = look.names(wanted, a.max_pages)
             cand_rows = {r["fdcId"]: r for r in rows_for(cands)}
             changes, matches = [], []
             for rec, row in zip(recs, rows):
@@ -474,7 +549,7 @@ def main():
                     c = mt["record"]
                     matches.append({"dev_sku": row["fdcId"], "dev_product": row["description"], "rank": i,
                                     "previous_fdcId": c.get("fdcId"), "previous_product": (c.get("description") or "").strip(),
-                                    "gtinUpc": c.get("gtinUpc", ""), "published": c.get("publishedDate", ""),
+                                    "gtinUpc": c.get("gtinUpc", ""), "published": c.get("publishedDate") or c.get("modifiedDate", ""),
                                     "score": mt["score"], "band": mt["band"] + (" - CONFIRM" if mt.get("confirm") else ""),
                                     "why": mt["why"]})
                 best = top[0] if top else None
@@ -490,6 +565,7 @@ def main():
             for r in rows:
                 if "CONFIRM" in (r.get("match") or ""): print(f"    confirm: {r['fdcId']} {r['description'][:45]} -> FDC {r['previous_fdcId']}")
             meta["Matched against"] = " | ".join(owners_)
+            meta.update({{"Pulled from": "Compared with"}.get(k, k): v for k, v in look.meta().items()})
             extra = {"Reformulation changes": (["dev_sku", "dev_product", "previous_fdcId", "previous_product", "previous_published",
                                                 "match", "change", "before", "after"], changes),
                      "Matches": (["dev_sku", "dev_product", "rank", "previous_fdcId", "previous_product", "gtinUpc",
@@ -497,11 +573,26 @@ def main():
         report(rows, meta, a.out, extra); return
     if a.cmd == "text":
         print(json.dumps(classify(" ".join(a.args)), indent=1)); return
-    fdc = FDC(get_key())
+    look = Lookup(a.live)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     if a.cmd == "owners":
         word = " ".join(a.args)
-        total, c = owners(fdc, word, min(a.max_pages, 5))
+        c = look.local.owners(word) if look.local else None
+        hit = look.local.find(word) if look.local else None
+        if c or (hit and (hit["owners"] or hit["brands"])):
+            print(f"Local FDC database, USDA release {look.local.release}: {sum(c.values())} SKUs have '{word}' in the brand owner (exact counts):")
+            for o, n in c.most_common(): print(f"  {n:>5}  {o}")
+            if hit["owners"]:
+                print(f"Suggested for {hit['company'] or word}, {sum(n for _, _, n in hit['owners'])} SKUs (check before saving):")
+                for o, basis, n in hit["owners"]: print(f"  {n:>5}  {o}" + NOTE.get(basis, ""))
+            if hit["brands"]:
+                print(f"Brand names matching '{word}' (any company):")
+                for b, n in hit["brands"]: print(f"  {n:>5}  {b}")
+            for b, o, n in hit["family"]: print(f"  {n:>5}  {b} ({o})")
+            for k, v in load_aliases().items():
+                if word.lower() in k.lower(): print(f"  already saved as '{k}': " + " | ".join(v))
+            return
+        total, c = owners(look.fdc, word, min(a.max_pages, 5))
         print(f"{total} SKUs mention '{word}' in the brand owner. Spellings found:")
         for o, n in c.most_common(): print(f"  {n:>5}  {o}")
         if total and total > sum(c.values()):
@@ -510,21 +601,19 @@ def main():
         for k, v in saved.items(): print(f"  already saved as '{k}': " + " | ".join(v))
         return
     if a.cmd == "brand":
-        names = resolve(a.args + a.owner)
-        foods = []
-        for o in names:
-            got = pull_owner(fdc, o, a.max_pages); print(f"  {len(got):>6} SKUs  {o}"); foods += got
+        foods, names = look.names(a.args, a.max_pages, a.owner)
         meta = {"Brand owners": " | ".join(names)}
     else:
         foods = []
-        for u in a.args: foods += pull_upc(fdc, u)
+        for u in a.args: foods += look.upc(u)
         meta = {"UPCs": " ".join(a.args)}
-    meta.update({"Tool": TOOL, "Pulled from": "USDA FoodData Central API (Branded Foods)", "Pulled at": stamp,
+    meta.update({"Tool": TOOL, **look.meta(), "Pulled at": stamp,
                  "Definition": DEF_SOURCE, "Definition version": DEF_VERSION,
                  "Columns": "as written = definition text; with carve-outs = natural flavourings/spices exempt; all carve-outs = also the dairy, grain, legume, nut, oil, fresh-food and supplement categories the departments asked about",
                  "Not checked": "'healthy' exclusion (21 CFR 101.65); whole-food exclusion needs judgement",
                  "Status": "Screening aid only. Not a legal determination."})
     if a.contact: meta["Contact"] = a.contact
+    print("Source:", meta["Pulled from"] + (". Add --live for the latest labels." if look.used["local database"] else ""))
     report(rows_for(foods), meta, a.out)
 
 

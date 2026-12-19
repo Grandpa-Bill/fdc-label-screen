@@ -5,7 +5,7 @@ Two kinds of test:
   2. Regression fixtures: 30 real FDC records (public domain) with the results the current rules give.
      If a rule change moves one of these, check the product by hand before updating the fixture.
 """
-import json, os, sys
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
@@ -58,6 +58,28 @@ def test_label_screens():
     assert L.halal("WATER, RED WINE VINEGAR, SALT")[0] == "eligible (unverified)"
     assert L.halal("BEEF, BOURBON WHISKEY, SALT")[0] == "no"
     assert L.halal("CHICKEN, WATER, SALT")[0] == "check"
+
+
+TRAPS = [  # wording that misled the rules before 1.3.1: (screen, ingredients, product name, expected)
+    ("vegan", "GOAT MILK, CULTURES", "", "no"), ("vegan", "GOAT'S MILK", "", "no"), ("vegan", "OAT MILK", "", "eligible (unverified)"),
+    ("vegan", "SUGAR, GELATINE", "", "no"), ("vegan", "LACTOSE-FREE MILK, SALT", "", "no"), ("vegan", "SUGAR. GELATIN-FREE", "", "eligible (unverified)"),
+    ("vegan", "SARDINES, OLIVE OIL", "", "no"), ("vegan", "T-BONE STEAK", "", "no"), ("vegan", "SALT, STEAK SEASONING", "", "eligible (unverified)"),
+    ("vegan", "OYSTER MUSHROOMS, SALT", "", "eligible (unverified)"), ("vegan", "COCONUT MEAT", "", "eligible (unverified)"),
+    ("vegan", "CACAO BUTTER, DATES", "", "eligible (unverified)"), ("vegan", "DAIRY-FREE CHEESE, SALT", "", "eligible (unverified)"),
+    ("vegan", "COCOA MASS. MAY CONTAIN MILK.", "", "check"), ("vegan", "MILK, COCOA. MAY CONTAIN NUTS.", "", "no"),
+    ("gluten", "DATES. MAY CONTAIN WHEAT", "", "check"), ("gluten", "WHEAT-FREE TAMARI, BARLEY MALT", "", "no"),
+    ("kosher", "OYSTER MUSHROOMS, SALT", "", "eligible (unverified)"), ("kosher", "OYSTER SAUCE", "", "no"), ("kosher", "TURKEY BACON, SALT", "", "check"),
+    ("kosher", "BACON", "", "no"), ("kosher", "GOAT CHEESE, BEEF", "", "no"), ("kosher", "WHEY, SALT", "", "check"),
+    ("kosher", "CUCUMBERS, SALT", "KOSHER DILL SPEARS", "eligible (unverified)"), ("kosher", "FLOUR, YEAST", "KOSHER BREAD", "labelled kosher"),
+    ("halal", "ROOT BEER FLAVOR, SUGAR", "", "eligible (unverified)"), ("halal", "BEER, SALT", "", "no"), ("halal", "TEQUILA, LIME", "", "no"),
+    ("halal", "BOURBON VANILLA BEANS", "", "eligible (unverified)"), ("halal", "BOURBON VANILLA EXTRACT", "", "check"), ("halal", "TURKEY BACON", "", "check"),
+]
+
+
+def test_misleading_wording():
+    for screen, ing, name, want in TRAPS:
+        got = L.vegan(ing) if screen == "vegan" else getattr(L, screen)(ing, name)
+        assert got[0] == want, (screen, ing, name, got)
 
 
 def test_fop_levels():
@@ -192,6 +214,110 @@ def test_contact_line_is_opt_in(tmp_path=None):
     for p in (plain, tmpl):
         c = cells(p); assert "Contact" not in c and not any("@" in v or "877-" in v for v in c), p
     c = cells(signed); assert c[c.index("Contact") + 1] == "Pat, pat@example.com"
+
+
+def _fake_fdc(d):
+    """A tiny local database with awkward barcodes and company names."""
+    import sqlite3
+    path = os.path.join(d, "fdc.db"); c = sqlite3.connect(path)
+    c.executescript("""create table foods(fdc_id integer primary key, description text, food_category text);
+        create table branded_food(fdc_id integer primary key, brand_owner text, brand_name text, gtin_upc text, ingredients text, serving_size real, serving_size_unit text, modified_date text);
+        create table food_nutrients(fdc_id integer, nutrient_key text, amount real); create table db_meta(key text, value text);
+        create table company_names(brand_owner text, company text, basis text); insert into db_meta values('fdc_release_date','2026-10-29');""")
+    for i, owner, upc, ing in ((1, "Acme Foods Inc.", "012345678905", "GOAT MILK, SALT"), (2, "ACME FOODS", "0-41190-08667-2", "WATER, SUGAR"),
+                               (3, "Tasty Sub LLC", "00099999999990", "RICE"), (4, "Pacmen Ltd", "77777777", "OATS")):
+        c.execute("insert into foods values(?,?,?)", (i, f"PRODUCT {i}", "Snacks"))
+        c.execute("insert into branded_food values(?,?,?,?,?,?,?,?)", (i, owner, "", upc, ing, 30, "g", "2024-01-02"))
+        c.execute("insert into food_nutrients values(?,?,?)", (i, "sodium_mg", 2000))
+    c.executemany("insert into company_names values(?,?,?)", [("Acme Foods Inc.", "Acm\u00e9", "same name"), ("ACME FOODS", "Acm\u00e9", "same name"),
+                                                              ("Tasty Sub LLC", "Acm\u00e9", "subsidiary"), ("Pacmen Ltd", "Pacmen Ltd", "automatic")])
+    c.commit(); c.close(); return path
+
+
+def test_random_usda_errors_are_retried():
+    import io, tempfile, urllib.error
+    calls, saved = [], (F.CACHE, F.urllib.request.urlopen, F.time.sleep)
+    class Reply(io.BytesIO): headers = {}
+    def urlopen(url, timeout=0):
+        calls.append(url)
+        if len(calls) <= 5: raise urllib.error.HTTPError(url, 400, "Bad Request", {}, None)
+        return Reply(b'{"foods": [], "totalHits": 0}')
+    try:
+        F.CACHE, F.urllib.request.urlopen, F.time.sleep = os.path.join(tempfile.mkdtemp(), "c.db"), urlopen, lambda s: None
+        f = F.FDC("test"); assert f.search("x")["totalHits"] == 0 and len(calls) == 6, calls
+        f.db.close()
+    finally: F.CACHE, F.urllib.request.urlopen, F.time.sleep = saved
+
+
+def test_local_database_first():
+    import contextlib, io, tempfile
+    from openpyxl import load_workbook
+    d = tempfile.mkdtemp(); live, fail = [], [False]
+    def search(self, query, page=1, size=200):
+        live.append(query)
+        if fail[0]: sys.exit("DEMO_KEY limit reached")
+        return {"foods": [{"fdcId": 9, "gtinUpc": "555555555555", "brandOwner": "Live Co", "description": "LIVE", "ingredients": "RICE"}], "totalPages": 1, "totalHits": 1}
+    def run(*argv):
+        out = io.StringIO(); live.clear()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out): code = _run(*argv)
+        return code, out.getvalue()
+    def sheet(path):
+        wb = load_workbook(path); rows = list(wb["SKUs"].iter_rows(values_only=True))
+        return [dict(zip(rows[0], r)) for r in rows[1:]], {r[0]: r[1] for r in wb["Summary"].iter_rows(values_only=True) if r[0]}
+    saved = F.FDC.search, F.ALIASES, F.CACHE, F.get_key, os.environ.get("FDC_LOCAL_DB")
+    F.FDC.search, F.ALIASES, F.CACHE, F.get_key = search, os.path.join(d, "a.json"), os.path.join(d, "c.db"), lambda: "test"
+    try:
+        os.environ["FDC_LOCAL_DB"] = _fake_fdc(d); x = os.path.join(d, "x.xlsx")
+        code, _ = run("upc", "12345678905", "041190086672", "99999999990", "--out", x)           # zeros, dashes
+        rows, meta = sheet(x); assert code is None and not live and [r["fdcId"] for r in rows] == [1, 2, 3], (live, rows)
+        assert rows[0]["vegan"] == "no" and rows[0]["fop"].startswith("High: sodium") and rows[0]["modifiedDate"] == "2024-01-02", rows[0]
+        assert "2026-10-29" in meta["Pulled from"] and "3 SKUs" in meta["Pulled from"], meta
+        run("upc", "012345678905", "555555555555", "--out", x); rows, meta = sheet(x)                # second one is only at USDA
+        assert [r["recordSource"] for r in rows] == ["local database", "live USDA"] and len(live) == 1 and "live" in meta["Pulled from"], meta
+        run("upc", "16000442894"); assert len(live) == 1 and {"16000442894", "016000442894", "0016000442894", "00016000442894"} <= set(re.findall(r"\d+", live[0])), live   # zeros Excel dropped
+        fail[0] = True; code, out = run("upc", "012345678905", "555555555555", "--out", x); rows, meta = sheet(x)
+        assert code is None and len(rows) == 1 and "555555555555" in meta["Not found"], (out, meta)
+        fail[0] = False; run("upc", "012345678905", "--live"); assert len(live) == 1, "--live must skip the local database"
+        code, out = run("brand", "acme's", "--out", x); rows, meta = sheet(x)                        # accent, capitals, possessive
+        assert len(rows) == 3 and not live and "ownership not verified" in out and "not confirmed" in meta["Company spellings"], out
+        F.save_alias("Acme", ["ACME FOODS"]); run("brand", "Acme", "--out", x); rows, meta = sheet(x)
+        assert len(rows) == 1 and "Company spellings" not in meta, "a saved alias must win"
+        code, out = run("owners", "acme"); assert "Acme Foods Inc." in out and "Tasty Sub" in out and not live, out
+        code, out = run("owners", "nobody"); assert live, "an unknown owner must be searched live"
+        os.environ["FDC_LOCAL_DB"] = os.path.join(d, "missing.db"); code, out = run("upc", "555555555555"); assert "can't be used" in out and live, out
+        os.environ["FDC_LOCAL_DB"] = "off"; fail[0] = True; assert run("upc", "1")[0] == "DEMO_KEY limit reached"    # no local database: as before
+    finally:
+        F.FDC.search, F.ALIASES, F.CACHE, F.get_key = saved[:4]
+        os.environ.pop("FDC_LOCAL_DB", None)
+        if saved[4] is not None: os.environ["FDC_LOCAL_DB"] = saved[4]
+
+
+def test_packed_copy_and_name_search():
+    import sqlite3, tempfile, contextlib, io, local_db as L
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools")); import pack_db
+    d = tempfile.mkdtemp(); src = _fake_fdc(d); c = sqlite3.connect(src)
+    for col in ("discontinued_date", "market_country"): c.execute(f"alter table branded_food add column {col} text")
+    for i, owner, brand in ((10, "Big Snack Co", "Zippy-O"), (11, "Big Snack Co", "Big Snack's Zippy O"), (12, "Other LLC", "ZIPPY O TOYS"), (16, "Parent Company US", "Parent's Zippy-O"),
+                            (13, "Shopmart Stores, Inc.", "OWN"), (14, "Shopmart Cleaning", "MOP"), (15, "F. Nobody & Sons", "F. Nobody & Sons")):
+        c.execute("insert into foods values(?,?,?)", (i, "CAF\u00c9 | 50% \"X\"", None))
+        c.execute("insert into branded_food values(?,?,?,?,?,?,?,?,?,?)", (i, owner, brand, str(i) * 6, None if i == 10 else "RICE", 12.5, "ml", None, None, None))
+    c.execute("insert into foods values(17,'SOLD ITEM',null)"); c.execute("insert into branded_food values(17,'ACME FOODS','SOLD','171717171717','RICE',1,'g',null,null,null)")
+    c.execute("create table product_names(fdc_id integer primary key, brand text, brand_basis text, name text)"); c.execute("insert into product_names values(10,'Zippy-O',\"owner's spelling\",'Caf\u00e9 Bites')")
+    c.execute("create table company_brands(brand_owner text, brand_name text, company text)"); c.execute("insert into company_brands values('ACME FOODS','SOLD','Buyer')")
+    c.execute("insert into company_names values('Buyer Inc','Buyer','confirmed')"); c.commit(); c.close(); pack, out = os.path.join(d, "x.pack"), os.path.join(d, "x.db")
+    with contextlib.redirect_stdout(io.StringIO()): pack_db.pack(src, pack)
+    L.unpack(pack, out); a, b = L.LocalDB(src), L.LocalDB(out)
+    assert a._records("1", ()) == b._records("1", ()) and b.release == "2026-10-29"
+    z = b.by_brand("Zippy-O")[0]; assert (z["displayBrand"], z["displayName"], z["brandBasis"]) == ("Zippy-O", "Caf\u00e9 Bites", "owner's spelling"), z
+    f = b.find("zippy-o"); assert [x for x, _ in f["brands"]] == ["Zippy-O"] and [x[0] for x in f["family"]] == ["Big Snack's Zippy O", "Parent's Zippy-O"] and "ZIPPY O TOYS" in f["similar"][0][0], f
+    f = b.find("acme"); assert ("ACME FOODS", "same name", 1) in f["owners"] and f["similar"][0] == ("SOLD (now owned by Buyer)", 1), f
+    assert [x["fdcId"] for x in b.by_company("ACME FOODS", f["company"])] == [2] and b.find("Buyer")["family"] == [("SOLD", "ACME FOODS", 1)]
+    f = b.find("Shopmart"); assert [x[0] for x in f["owners"]] == ["Shopmart Stores, Inc."] and f["similar"] == [("Shopmart Cleaning", 1)], f
+    assert b.find("Nobody")["loose"] and not b.find("Nowhere")["brands"]
+    raw = bytearray(open(pack, "rb").read()); raw[-5] ^= 1
+    with open(pack, "wb") as fh: fh.write(raw)
+    try: L.unpack(pack, os.path.join(d, "bad.db")); assert False, "a damaged file must be refused"
+    except ValueError: assert not os.path.exists(os.path.join(d, "bad.db"))
 
 
 def test_key_not_accepted_on_command_line():

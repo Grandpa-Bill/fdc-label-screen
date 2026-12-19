@@ -1,15 +1,28 @@
 ---
 name: fdc-label-screen
-description: Screen branded US foods live from the USDA FoodData Central API (no bulk download) for the proposed HHS/USDA ultra-processed food (UPF) definition, the proposed FDA front-of-package Nutrition Info box (High/Med/Low), and gluten-free, vegan, kosher and halal eligibility. Use when asked which of a company's or brand's SKUs are UPF, would carry a High FOP rating, or could qualify as gluten-free, vegan, kosher or halal (e.g. "find all the Kraft SKUs that are UPF"), to check a UPC or ingredient list, to find brand-owner aliases in FDC, or to size reformulation targets.
+description: Screen branded US foods from a built-in copy of USDA FoodData Central (live USDA lookup for anything missing) for the proposed HHS/USDA ultra-processed food (UPF) definition, the proposed FDA front-of-package Nutrition Info box (High/Med/Low), and gluten-free, vegan, kosher and halal eligibility. Use when asked which of a company's or brand's SKUs are UPF, would carry a High FOP rating, or could qualify as gluten-free, vegan, kosher or halal (e.g. "find all the Kraft SKUs that are UPF"), to check a UPC or ingredient list, to find brand-owner aliases in FDC, or to size reformulation targets.
 ---
 
 # FDC label screen
 
-Live lookups in USDA FoodData Central (FDC), classified against the proposed UPF research
+Lookups in USDA FoodData Central (FDC), built-in copy first and live for the rest, classified against the proposed UPF research
 definition (HHS/USDA, Dec 2 2026, docket FDA-2025-N-1793).
 Script: `scripts/fdc_upf.py`. Python 3 + `openpyxl`. No FDC download needed.
 
-## 0. API key
+## 0. Where products come from
+
+- **Built-in copy first.** `data/fdc_branded.pack` holds all 434,001 branded foods in USDA's October 29, 2026 release: no key, no
+  limits, exact counts. The first lookup sets it up in `~/.fdc` (about 15 seconds, 305 MB). Anything missing is looked up live.
+  The file holds product data only, no code: compressed text columns made by `tools/pack_db.py` in the GitHub repository, read by
+  `scripts/local_db.py` and checked against a SHA-256 checksum before use.
+- Company and brand names both work: `brand "Kraft Heinz"`, `brand "Cheez-It"`. Always show the person the matches and the
+  "NOT included, similar names" line, and ask if anything should be added or removed.
+- `FDC_LOCAL_DB` or the file `~/.fdc_local_db` can name a different database; `FDC_LOCAL_DB=off` means live only.
+- Use `--live` when the person asks for current or latest labels, or when a product changed after the local release date.
+- Always tell the person the source and release date; the script prints them on the `Source:` line and in the report.
+- If the output says a live lookup failed, name the products that were not checked. Don't report them as "not found in FDC".
+
+### API key (live lookups only)
 
 - The script reads the key from the `FDC_API_KEY` environment variable or `~/.fdc_key`.
 - No key? It falls back to `DEMO_KEY`, which allows only a few calls an hour. Point the person to the
@@ -36,11 +49,13 @@ Kraft Foods Schweiz Holding GmbH, Kraft US (0044710044602) ... and T.J. Kraft, L
    It samples the top results, then repeats the search excluding the spellings already found,
    so rare spellings and divisions surface. Try a second word if the company has another name
    (e.g. `owners heinz`, `owners "mondelez"`).
-3. ★ **Stop and show the list.** The person filters it before any SKUs are pulled.
+   It also prints a **Suggested** list that includes subsidiaries
+   whose names don't contain the word (e.g. Oscar Mayer for Kraft Heinz). Lines marked "ownership not verified" are guesses.
+3. ★ **Stop and show the list.** Do this even when there is a suggested list. The person filters it before any SKUs are pulled.
    - Four spellings or fewer: ask with tick-boxes (multi-select), most SKUs first.
    - More than four: show a numbered list with SKU counts, flag likely non-matches
      (different company, foreign subsidiary), and ask which numbers to keep ("all", "1-5, 7").
-   - Mention that counts come from a sample; exact totals come with the pull.
+   - For live searches, mention that counts come from a sample; exact totals come with the pull. Local counts are exact.
 4. Save the choice under the company name the person uses:
    `python3 scripts/fdc_upf.py alias "Kraft Heinz" "Kraft Heinz Foods Company" "Kraft Foods Inc." ...`
 
@@ -127,6 +142,7 @@ Run automatically with every pull; columns sit next to the UPF ones. Rules: `scr
 Rules for reporting these:
 - FDC has **no certification or claim fields**. Gluten-free, vegan, kosher and halal are ingredient screens.
   Never say a product *is* certified; say it has no blocking ingredient, or name the one that blocks it.
+- An ingredient that appears only in a "may contain" or shared-facility warning gives "check", not "no".
 - "check" means the label doesn't settle it (e.g. natural flavours, gelatin source). Give the reason column.
 - **Grape products** (wine, grape juice, pomace, cream of tartar) need kosher supervision. That includes
   grape pomace ingredients, so flag it for any fruit-pomace formulation.
@@ -146,7 +162,11 @@ Rules for reporting these:
 - Name the top three triggers and give two or three example SKUs with the ingredient that caught them.
 - Always state these limits:
   - Screening aid, not a legal determination. The definition is a draft and may change.
-  - FDC labels are as the brand owner submitted them and may be out of date (check `publishedDate`).
+  - FDC labels are as the brand owner submitted them and may be out of date (check `publishedDate`, or `modifiedDate` for local records).
+  - Use `displayBrand` and `displayName` when naming a product; `brandName` and `description` are USDA's own text. `brandBasis` says how far to
+    trust the brand: "owner's spelling" and "other source" were checked; "usda spelling" is USDA's; "guessed capitals", "description" and
+    "owner field" were not checked. `displayName` is USDA's description tidied by rule, never a confirmed product or trademark name. All three are
+    blank for live USDA records; use `brandName` and `description` there.
   - The "healthy" exclusion is not evaluated; the whole-food exclusion needs judgement for
     borderline products. Flag those rather than guess.
 - Short bullets, Canadian spelling, end with **Bottom line**.

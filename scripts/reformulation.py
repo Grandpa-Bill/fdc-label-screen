@@ -106,7 +106,7 @@ def change_rows(dev_row, prev_row, dev_rec, prev_rec, match):
     added, removed, moved = ingredient_changes(prev_rec.get("ingredients"), dev_rec.get("ingredients"))
     base = {"dev_sku": dev_row["fdcId"], "dev_product": dev_row["description"],
             "previous_fdcId": prev_row["fdcId"], "previous_product": prev_row["description"],
-            "previous_published": prev_rec.get("publishedDate", ""), "match": f"{match['band']} ({match['score']:.2f}: {match['why']})"}
+            "previous_published": prev_rec.get("publishedDate") or prev_rec.get("modifiedDate", ""), "match": f"{match['band']} ({match['score']:.2f}: {match['why']})"}
     out = []
     for label, key in SCREENS:
         b, a = prev_row.get(key, ""), dev_row.get(key, "")

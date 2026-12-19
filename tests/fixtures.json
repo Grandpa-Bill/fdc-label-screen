@@ -479,7 +479,7 @@
    "fop": "High: saturated fat",
    "gluten": "eligible (unverified)",
    "vegan": "no",
-   "kosher": "eligible (unverified)",
+   "kosher": "check",
    "halal": "check"
   }
  },
@@ -1111,7 +1111,7 @@
    "fop": "High: sodium",
    "gluten": "eligible (unverified)",
    "vegan": "no",
-   "kosher": "eligible (unverified)",
+   "kosher": "check",
    "halal": "check"
   }
  },

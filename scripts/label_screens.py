@@ -57,6 +57,74 @@ def _neg_ok(text, m):
     return bool(re.search(re.escape(m) + r"[- ]FREE", text))
 
 
+# ---------------------------------------------------------------- label wording that misleads a word search
+PLANT = r"(?:VEGAN|PLANT[- ]BASED|DAIRY[- ]FREE|NON[- ]DAIRY|VEGETARIAN|MEATLESS|SOY)"
+# Phrases that contain a trigger word but are not that ingredient, and the reverse (GOAT MILK contains OAT MILK).
+REWRITE = [(re.compile(W + p + E), r) for p, r in [
+    (r"(?:OYSTER|LOBSTER) MUSHROOMS?", "MUSHROOM"), (r"OYSTER CRACKERS?", "CRACKERS"), (r"CRAB ?APPLES?", "APPLE"),
+    (r"COCONUT MEAT", "COCONUT"), (r"BUTTER LETTUCE", "LETTUCE"), (r"GELATINE", "GELATIN"),
+    (r"GOATS?'?S? (?:MILK|CHEESE|BUTTER|CREAM|YOGURT)", "MILK"),
+    (r"(?:CACAO|SUNFLOWER|SUN|SEED|KERNEL|APPLE|PUMPKIN|SESAME|MANGO|PISTACHIO|HAZELNUT|WALNUT|PECAN|MACADAMIA|COOKIE) BUTTER", "PLANT SPREAD"),
+    (r"(?:HEMP|FLAX|PISTACHIO|MACADAMIA|HAZELNUT|WALNUT|PECAN|PLANT|BANANA) ?MILK", "PLANT DRINK"),
+    (PLANT + r" (?:[A-Z]+ )?(?:BUTTER|MILK|CREAM|CHEESE|YOGURT|CHICKEN|BEEF|HAM|BACON|CHORIZO|PEPPERONI|MEAT|EGGS?)", "PLANT FOOD"),
+    (r"(?:IMITATION|ARTIFICIAL) BACON(?: BITS?)?", "ARTIFICIAL FLAVOR"),
+    (r"(TURKEY|BEEF|CHICKEN) (?:BACON|HAM|PEPPERONI|SALAMI|CHORIZO)", r"\1"),
+]]
+REWRITE_HALAL = [(re.compile(W + p + E), r) for p, r in [
+    (r"(?:ROOT|GINGER|BIRCH) BEER", "SODA"), (r"BEER NUTS", "NUTS"),
+    (r"BOURBON VANILLA", "VANILLA"), (r"MADAGASCAR BOURBON", "MADAGASCAR"),
+    (r"(?:SHERRY|ALCOHOL|CHAMPAGNE|BEER) VINEGAR", "VINEGAR"), (r"(?:NO|WITHOUT) ALCOHOL", ""),
+    (r"(?:CETYL|STEARYL|BENZYL) ALCOHOL", ""),
+]]
+# Remove only the "-free" word, so LACTOSE-FREE MILK still counts as milk.
+NEGATED = re.compile(W + r"(?:LACTOSE|DAIRY|MILK|CASEIN|WHEY|EGG|HONEY|GELATIN|PORK|MEAT|FISH|WHEAT|RYE|BARLEY)[- ]FREE" + E)
+# "May contain" and shared-facility statements are warnings, not ingredients. "May contain one or more of the
+# following oils" is an ingredient statement, so it is left alone.
+WARNING = re.compile(r"(?:MAY (?:ALSO )?CONTAIN(?! (?:ONE|SOME|ANY|EITHER|A BLEND|PITS?|SULFITES))[^.]*"
+                     r"|(?:MADE|PRODUCED|PACKED|PACKAGED|PROCESSED|MANUFACTURED|PREPARED)[^.]*(?:FACILITY|EQUIPMENT|PLANT THAT|MACHINERY)[^.]*"
+                     r"|(?:SHARED|SAME) (?:EQUIPMENT|FACILITY)[^.]*|TRACES? OF[^.]*)")
+
+_FISH = [r"SARDINES?", "HERRING", "MACKEREL", "COD", "TILAPIA", "HADDOCK", "POLLOCK", "TROUT", "HALIBUT", "SNAPPER", "MAHI", "ROE",
+         "CAVIAR", "SURIMI", "BONITO"]
+_SHELLFISH = [r"PRAWNS?", r"SCALLOPS?", r"MUSSELS?", "SQUID", "CALAMARI", "OCTOPUS", "CRAWFISH", "CRAYFISH", r"LANGOSTINOS?", "KRILL", "ESCARGOT"]
+_MEATS = [r"SAUSAGES?", "DUCK", "BISON", "VENISON", "GOAT MEAT", "RABBIT", "LIVER", "SUET", "PROSCIUTTO", "PANCETTA", "PEPPERONI", "SALAMI",
+          "CHORIZO", "BOLOGNA", "MORTADELLA", "PASTRAMI", "T-BONE", r"RIB-?EYE", "SIRLOIN", "BRISKET",
+          r"STEAK(?! (?:SEASONING|SAUCE|SPICE|FRIES|RUB|FLAVOU?R|CUT))"]
+_DAIRY = [r"CASEINATES?", "MILKFAT", "BUTTERFAT", r"BUTTER ?OIL", "KEFIR", "PARMESAN", "MOZZARELLA", "CHEDDAR", "RICOTTA", "PANEER",
+          "MASCARPONE", "QUESO", "LACTALBUMIN", "SOUR CREAM", "CUSTARD", "DULCE DE LECHE"]
+MORE_ANIMAL = _rx(_FISH + _SHELLFISH + _MEATS + _DAIRY + ["RENNET", "PEPSIN"])
+MORE_NOT_KOSHER = _rx(_SHELLFISH + ["ALLIGATOR", r"FROG LEGS?", "KANGAROO"])
+MORE_KOSHER_CHECK = _rx(_MEATS + ["SURIMI", "ROE", "CAVIAR", "PEPSIN", "CHEESE", "WHEY"])
+MORE_NOT_HALAL = _rx(["CHAMPAGNE", "TEQUILA", "MEZCAL", "MARSALA", "CHARDONNAY", "CABERNET", "MERLOT", "KIRSCH", "AMARETTO", "VERMOUTH",
+                      "ALLIGATOR", "MORTADELLA"])
+MORE_HALAL_CHECK = _rx(_MEATS + ["PEPSIN", "SURIMI"])
+
+
+def _plain(text, *rules):
+    for group in rules:
+        for rx, r in group: text = rx.sub(r, text)
+    return NEGATED.sub(" ", text)
+
+
+def _stricter(res, text, no, check=None):
+    """Second look with the longer lists. It can only make a result stricter."""
+    if res[0] == "no": return res
+    n = _first(no, text)
+    if n: return ("no", n)
+    c = _first(check, text) if check and res[0] != "check" else ""
+    return ("check", f"{c}: source not stated") if c else res
+
+
+def _with_warnings(rule, text, description=""):
+    """Judge the ingredients without may-contain statements; a problem found only in one gives 'check'."""
+    bare = WARNING.sub(" ", text)
+    res = rule(bare, description)
+    if bare != text and res[0] not in ("no", "check"):
+        w = rule(text, description)
+        if w[0] in ("no", "check"): return ("check", f"only in a may-contain or shared-facility warning: {w[1]}")
+    return res
+
+
 # ---------------------------------------------------------------- gluten (21 CFR 101.91)
 GLUTEN_GRAINS = _rx([r"WHEAT", r"DURUM", r"SEMOLINA", r"SPELT", r"KAMUT", r"FARRO", r"EINKORN", r"EMMER", r"TRITICALE",
                      r"BARLEY", r"RYE", r"MALT(ED)?( BARLEY| EXTRACT| SYRUP| VINEGAR| FLAVOU?R)?", r"BREWER'?S YEAST",
@@ -69,6 +137,11 @@ GF_CLAIM = re.compile(r"GLUTEN[- ]FREE|NO GLUTEN", re.I)
 
 
 def gluten(text, description=""):
+    return _with_warnings(_gluten, text, description)
+
+
+def _gluten(text, description=""):
+    text = NEGATED.sub(" ", text)
     if GF_CLAIM.search(description or ""):
         g = _first(GLUTEN_GRAINS, text)
         return ("check", f"labelled gluten-free but lists {g}") if g and not _neg_ok(text, g) else ("labelled gluten-free", "")
@@ -95,6 +168,15 @@ NONDAIRY = re.compile(r"(COCONUT|OAT|ALMOND|SOY|RICE|CASHEW|PEA|NUT|SHEA|COCOA|P
 
 
 def vegan(text):
+    return _with_warnings(_vegan, text)
+
+
+def _vegan(text, description=""):
+    text = _plain(text, REWRITE)
+    return _stricter(_vegan_rules(text), NONDAIRY.sub(" ", text), MORE_ANIMAL)
+
+
+def _vegan_rules(text):
     t = NONDAIRY.sub(" ", text)
     a = _first(ANIMAL, t)
     if a and not _neg_ok(t, a): return ("no", a)
@@ -117,15 +199,21 @@ GRAPE = _rx([r"WINE", r"GRAPE JUICE( CONCENTRATE)?", r"GRAPE MUST", r"GRAPE ?SEE
 KOSHER_CHECK = _rx([r"GELATIN", r"NATURAL FLAVOU?RS?", r"GLYCERIN", r"MONO-? ?AND DIGLYCERIDES", r"STEARIC ACID",
                     r"L-?CYSTEINE", r"ENZYMES?", r"RENNET", r"SHELLAC", r"CONFECTIONER'?S GLAZE"])
 KOSHER_CLAIM = re.compile(r"\bKOSHER\b", re.I)
+KOSHER_STYLE = re.compile(r"DILL|PICKLE|GHERKIN|SPEARS|\bSALT\b|STYLE|CHIPS", re.I)   # a style of pickle or salt, not a claim
 
 
 def kosher(text, description=""):
     text, cert = _strip_certified(text, "kosher")
-    res = _kosher(text, description)
+    res = _with_warnings(_kosher, text, description)
     return (res[0], "; ".join(filter(None, [res[1]] + cert)))
 
 
 def _kosher(text, description=""):
+    text = _plain(text, REWRITE)
+    return _stricter(_kosher_rules(text, description), text, MORE_NOT_KOSHER, MORE_KOSHER_CHECK)
+
+
+def _kosher_rules(text, description=""):
     t = NONDAIRY.sub(" ", text)
     n = _first(NOT_KOSHER, t)
     if n: return ("no", n)
@@ -136,7 +224,7 @@ def _kosher(text, description=""):
     if m: return ("check", f"{m}: needs kosher slaughter / source")
     c = _first(KOSHER_CHECK, t)
     if c: return ("check", f"{c}: source not stated")
-    if KOSHER_CLAIM.search(description or ""): return ("labelled kosher", "")
+    if KOSHER_CLAIM.search(description or "") and not KOSHER_STYLE.search(description): return ("labelled kosher", "")
     return ("eligible (unverified)", "needs certification")
 
 
@@ -154,11 +242,16 @@ HALAL_CLAIM = re.compile(r"\bHALAL\b", re.I)
 
 def halal(text, description=""):
     text, cert = _strip_certified(text, "halal")
-    res = _halal(text, description)
+    res = _with_warnings(_halal, text, description)
     return (res[0], "; ".join(filter(None, [res[1]] + cert)))
 
 
 def _halal(text, description=""):
+    text = _plain(text, REWRITE, REWRITE_HALAL)
+    return _stricter(_halal_rules(text, description), text, MORE_NOT_HALAL, MORE_HALAL_CHECK)
+
+
+def _halal_rules(text, description=""):
     t = HALAL_OK.sub(" ", text)
     n = _first(NOT_HALAL, t)
     if n: return ("no", n)
