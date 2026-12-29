@@ -188,9 +188,10 @@ If you think a product is misclassified, open an issue with its UPC, its ingredi
 
 ## Contact
 
-- **Bugs, misclassified products, ideas:** open a GitHub issue with the UPC, ingredient list and expected result.
-- **Reformulating products flagged for preservatives, gums or starch:** Crush Dynamics sales,
-  inquiries@crushdynamics.com, 877-652-7874, https://crushdynamics.com/contact/
+- **Bill Broddy**, author, and founder of Crush Dynamics: bill@crushdynamics.com ·
+  [LinkedIn](https://www.linkedin.com/in/williambroddy)
+  Questions about the tool, using it for an FDA comment, or reformulating products it flags.
+- **Bugs and misclassified products:** open a GitHub issue with the UPC, ingredient list and expected result.
 
 ## Credits and licence
 

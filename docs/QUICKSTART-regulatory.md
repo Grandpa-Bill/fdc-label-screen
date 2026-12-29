@@ -116,8 +116,8 @@ For turning this into a docket comment, see "Using this for your FDA comment" in
 
 ## Questions
 
+- Questions, help with an FDA comment, or reformulation: Bill Broddy, bill@crushdynamics.com
 - Problems with the tool: open an issue at https://github.com/Grandpa-Bill/fdc-label-screen/issues
-- Reformulation help: Crush Dynamics sales, inquiries@crushdynamics.com, 877-652-7874
 
 ## Important
 
